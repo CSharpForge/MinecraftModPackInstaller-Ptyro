@@ -23,6 +23,14 @@ class ResolvedManifest
      *     never diffed/removed the way $mods is - rather than files sitting
      *     in a folder inside the downloaded zip. Only FTB populates this so
      *     far, since its file list has no mods/ + overrides/ zip split.
+     * @param ?int $minimumMemoryMb RAM (in MB) the pack's own metadata
+     *     declares as required, if any - only FTB's API exposes this today
+     *     (CurseForge's manifest.json and Modrinth's modrinth.index.json have
+     *     no standard memory field), surfaced via MemoryAdvisor as an extra
+     *     reason string folded into the existing egg_compatibility check,
+     *     not a separate mechanism.
+     * @param ?int $recommendedMemoryMb Same, for the pack's recommended (not
+     *     just minimum) RAM.
      */
     public function __construct(
         public readonly ?string $minecraftVersion,
@@ -31,6 +39,8 @@ class ResolvedManifest
         public readonly array $overridesFolders,
         public readonly array $mods,
         public readonly array $remoteOverrides = [],
+        public readonly ?int $minimumMemoryMb = null,
+        public readonly ?int $recommendedMemoryMb = null,
     ) {
     }
 

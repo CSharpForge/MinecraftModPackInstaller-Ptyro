@@ -144,6 +144,10 @@ class ModrinthSearchController extends Controller
                 'alpha' => 3,
                 default => 1,
             },
+            // Already included by Modrinth's own version-list response by
+            // default (no extra API call needed) - unlike CurseForge, which
+            // needs a dedicated on-demand endpoint (see SearchController::changelog()).
+            'changelog' => $version['changelog'] ?? null,
         ];
     }
 }

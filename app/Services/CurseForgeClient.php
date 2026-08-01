@@ -138,6 +138,20 @@ class CurseForgeClient
     }
 
     /**
+     * A single file's changelog text - not included inline on the file
+     * object itself, so this is fetched lazily/on-demand (only when a user
+     * actually expands one specific version's changelog), not prefetched
+     * for every version in a list.
+     */
+    public function getChangelog(int $modId, int $fileId): string
+    {
+        $response = $this->client()->get("/mods/{$modId}/files/{$fileId}/changelog");
+        $response->throw();
+
+        return $response->json()['data'] ?? '';
+    }
+
+    /**
      * Resolve many files at once (used to resolve every mod in a modpack manifest).
      *
      * @param int[] $fileIds

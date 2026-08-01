@@ -21,6 +21,8 @@ use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ModpackS
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ServerEggInspector;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\Contracts\ModpackSource;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\EggCompatibilityChecker;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\FileHashVerifier;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\MemoryAdvisor;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ModFileSetDiffer;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ResolvedModEntry;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\TempDirectory;
@@ -104,6 +106,11 @@ class InstallModpackJob implements ShouldQueue
                 $eggInfo['dockerImage'],
                 $eggInfo['startupCommand'],
             );
+
+            $memoryReason = MemoryAdvisor::reason($manifest->recommendedMemoryMb, $manifest->minimumMemoryMb, $server->memory);
+            if ($memoryReason) {
+                $compatibility['reasons'][] = $memoryReason;
+            }
 
             $job->update([
                 'minecraft_version' => $manifest->minecraftVersion,
@@ -220,6 +227,12 @@ class InstallModpackJob implements ShouldQueue
 
                 if ($content === false) {
                     throw new \RuntimeException('Downloaded mod file could not be read from disk.');
+                }
+
+                if (!FileHashVerifier::matches($entry->sha1, $content)) {
+                    $errors++;
+                    $job->appendLog(sprintf('Skipping mods/%s: downloaded content does not match the expected checksum.', $fileName));
+                    continue;
                 }
 
                 $written = $backupService->snapshotAndWrite($fileRepository, $job, 'mods/' . $fileName, ModpackInstallJobFile::TYPE_MOD, $content);
@@ -403,6 +416,12 @@ class InstallModpackJob implements ShouldQueue
 
                 if ($content === false) {
                     throw new \RuntimeException('Downloaded file could not be read from disk.');
+                }
+
+                if (!FileHashVerifier::matches($entry->sha1, $content)) {
+                    $errors++;
+                    $job->appendLog(sprintf('Skipping %s: downloaded content does not match the expected checksum.', $relativePath));
+                    continue;
                 }
 
                 $written = $backupService->snapshotAndWrite($fileRepository, $job, $relativePath, ModpackInstallJobFile::TYPE_OVERRIDE, $content);

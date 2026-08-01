@@ -17,6 +17,7 @@ use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackIns
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModInstallState;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\FileBackupService;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ModpackSourceFactory;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\FileHashVerifier;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ModFileSetDiffer;
 
 /**
@@ -87,6 +88,10 @@ class InstallSingleModJob implements ShouldQueue
             $content = file_get_contents($tmpPath);
             if ($content === false) {
                 throw new \RuntimeException('Downloaded mod file could not be read from disk.');
+            }
+
+            if (!FileHashVerifier::matches($resolved['sha1'] ?? null, $content)) {
+                throw new \RuntimeException('Downloaded file does not match the expected checksum.');
             }
 
             $job->update(['status' => ModpackInstallJobModel::STATUS_INSTALLING]);

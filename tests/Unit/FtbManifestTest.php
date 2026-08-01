@@ -105,6 +105,32 @@ class FtbManifestTest extends TestCase
         $this->assertSame([], $manifest->overridesFolders);
     }
 
+    public function test_it_exposes_sha1_for_mods_and_remote_overrides(): void
+    {
+        $manifest = FtbManifest::fromArray($this->sampleVersion());
+
+        $this->assertSame('abc123', $manifest->mods[0]->sha1);
+        $this->assertSame('def456', $manifest->remoteOverrides[0]->sha1);
+    }
+
+    public function test_it_parses_memory_specs(): void
+    {
+        $manifest = FtbManifest::fromArray($this->sampleVersion([
+            'specs' => ['minimum' => 4096, 'recommended' => 6144],
+        ]));
+
+        $this->assertSame(4096, $manifest->minimumMemoryMb);
+        $this->assertSame(6144, $manifest->recommendedMemoryMb);
+    }
+
+    public function test_it_tolerates_missing_specs(): void
+    {
+        $manifest = FtbManifest::fromArray($this->sampleVersion());
+
+        $this->assertNull($manifest->minimumMemoryMb);
+        $this->assertNull($manifest->recommendedMemoryMb);
+    }
+
     public function test_it_tolerates_missing_targets_and_files(): void
     {
         $manifest = FtbManifest::fromArray([]);

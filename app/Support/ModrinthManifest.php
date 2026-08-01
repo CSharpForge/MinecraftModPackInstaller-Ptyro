@@ -43,6 +43,7 @@ class ModrinthManifest
                     displayName: $fileName,
                     sourceProjectId: null,
                     sourceFileId: $file['hashes']['sha1'] ?? $path,
+                    sha1: $file['hashes']['sha1'] ?? null,
                 );
             },
             $manifest['files'] ?? [],

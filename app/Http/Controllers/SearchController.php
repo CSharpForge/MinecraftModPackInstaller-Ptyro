@@ -104,4 +104,19 @@ class SearchController extends Controller
 
         return $this->guarded(fn () => $client->getModFiles($modId, (int) $request->query('index', 0)));
     }
+
+    /**
+     * Fetched on-demand only when a user expands one specific version's
+     * changelog in the dashboard - not prefetched for every listed version.
+     */
+    public function changelog(int $modId, int $fileId): JsonResponse
+    {
+        $client = $this->client();
+
+        if (!$client->hasApiKey()) {
+            return new JsonResponse(['error' => 'no_api_key'], 409);
+        }
+
+        return $this->guarded(fn () => ['data' => $client->getChangelog($modId, $fileId)]);
+    }
 }

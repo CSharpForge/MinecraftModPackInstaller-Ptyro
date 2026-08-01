@@ -104,6 +104,62 @@ export default () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [job?.id, job?.status]);
 
+    // Accepts an explicit source override so changeSource() can trigger a
+    // default/popular search for the *new* source deterministically, without
+    // relying on the timing of the setSource() state update.
+    const search = (e?: React.FormEvent, sourceOverride?: ModpackSource) => {
+        e?.preventDefault();
+        const activeSource = sourceOverride ?? source;
+        clearFlashes('modpacks');
+
+        if (SOURCES[activeSource].requiresQuery && !query.trim()) {
+            addError({ key: 'modpacks', message: `${SOURCES[activeSource].label} doesn't support browsing without a search term - type something to search for.` });
+            return;
+        }
+
+        setSearching(true);
+        setSelectedPack(null);
+
+        http.get(SOURCES[activeSource].searchEndpoint!(base), { params: { query } })
+            .then(({ data }) => {
+                setApiKeyMissing(false);
+                setSearchUnavailable(false);
+                setSourceUnavailable(false);
+                setResults((data.data ?? []).map((pack: Omit<Modpack, 'source' | 'id'> & { id: string | number }) => ({
+                    ...pack,
+                    id: String(pack.id),
+                    source: activeSource,
+                })));
+            })
+            .catch((error) => {
+                const reason = error?.response?.data?.error;
+                if (error?.response?.status === 409 && reason === 'no_api_key') {
+                    setApiKeyMissing(true);
+                } else if (error?.response?.status === 409 && reason === SOURCES[activeSource].disabledReasonKey) {
+                    setSourceUnavailable(true);
+                } else if (error?.response?.status === 502 && activeSource === 'curseforge') {
+                    // Some CurseForge keys are scoped without /mods/search access,
+                    // even though direct project-ID lookups still work.
+                    setSearchUnavailable(true);
+                } else {
+                    addError({ key: 'modpacks', message: httpErrorToHuman(error) });
+                }
+            })
+            .then(() => setSearching(false));
+    };
+
+    // CurseForge/Modrinth's own search already returns a popularity-sorted
+    // list for a blank query - show that by default instead of an empty
+    // results list, rather than waiting for the user to manually search.
+    // FTB is excluded (requiresQuery) since it has no such "browse all"
+    // behavior to piggyback on.
+    useEffect(() => {
+        if (!SOURCES['curseforge'].requiresQuery) {
+            search(undefined, 'curseforge');
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     const changeSource = (next: ModpackSource) => {
         setSource(next);
         setResults([]);
@@ -113,46 +169,10 @@ export default () => {
         setDirectUrlInput('');
         setDirectUrlNameInput('');
         clearFlashes('modpacks');
-    };
 
-    const search = (e?: React.FormEvent) => {
-        e?.preventDefault();
-        clearFlashes('modpacks');
-
-        if (SOURCES[source].requiresQuery && !query.trim()) {
-            addError({ key: 'modpacks', message: `${SOURCES[source].label} doesn't support browsing without a search term - type something to search for.` });
-            return;
+        if (!SOURCES[next].requiresQuery) {
+            search(undefined, next);
         }
-
-        setSearching(true);
-        setSelectedPack(null);
-
-        http.get(SOURCES[source].searchEndpoint!(base), { params: { query } })
-            .then(({ data }) => {
-                setApiKeyMissing(false);
-                setSearchUnavailable(false);
-                setSourceUnavailable(false);
-                setResults((data.data ?? []).map((pack: Omit<Modpack, 'source' | 'id'> & { id: string | number }) => ({
-                    ...pack,
-                    id: String(pack.id),
-                    source,
-                })));
-            })
-            .catch((error) => {
-                const reason = error?.response?.data?.error;
-                if (error?.response?.status === 409 && reason === 'no_api_key') {
-                    setApiKeyMissing(true);
-                } else if (error?.response?.status === 409 && reason === SOURCES[source].disabledReasonKey) {
-                    setSourceUnavailable(true);
-                } else if (error?.response?.status === 502 && source === 'curseforge') {
-                    // Some CurseForge keys are scoped without /mods/search access,
-                    // even though direct project-ID lookups still work.
-                    setSearchUnavailable(true);
-                } else {
-                    addError({ key: 'modpacks', message: httpErrorToHuman(error) });
-                }
-            })
-            .then(() => setSearching(false));
     };
 
     const selectPack = (pack: Modpack) => {
@@ -167,6 +187,13 @@ export default () => {
             }))))
             .catch((error) => addError({ key: 'modpacks', message: httpErrorToHuman(error) }))
             .then(() => setFilesLoading(false));
+    };
+
+    // CurseForge doesn't include changelogs in its file list - fetched
+    // lazily, only for whichever version the user actually expands.
+    const fetchChangelog = (file: ModpackFile): Promise<string> => {
+        if (!selectedPack) return Promise.reject();
+        return http.get(`${base}/mods/${selectedPack.id}/files/${file.id}/changelog`).then(({ data }) => data.data ?? '');
     };
 
     const lookupById = (e?: React.FormEvent) => {
@@ -404,6 +431,7 @@ export default () => {
                         disabled={isJobActive}
                         onInstall={startPreview}
                         onBack={() => setSelectedPack(null)}
+                        onFetchChangelog={selectedPack.source === 'curseforge' ? fetchChangelog : undefined}
                     />
                 ) : SOURCES[source].kind === 'url' ? (
                     <form onSubmit={startDirectUrlPreview} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem', maxWidth: '32rem' }}>

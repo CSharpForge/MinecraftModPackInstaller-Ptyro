@@ -15,7 +15,11 @@ interface ModpackSource
 {
     /**
      * @param array{project_id: ?string, file_id: ?string} $sourceRef
-     * @return array{downloadUrl: ?string, name: ?string, fileName: ?string}
+     * @return array{downloadUrl: ?string, name: ?string, fileName: ?string, sha1?: ?string}
+     *     sha1, if present, is the file's declared checksum (verified by
+     *     InstallSingleModJob against the downloaded bytes via
+     *     FileHashVerifier) - sources with no per-file hash metadata (FTB's
+     *     zip-resolution step, Direct URL) simply omit the key.
      */
     public function resolveModpackZip(array $sourceRef): array;
 

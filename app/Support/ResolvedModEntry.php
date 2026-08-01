@@ -16,6 +16,14 @@ class ResolvedModEntry
      *     to land somewhere other than mods/{fileName} (e.g. FTB's
      *     individually-hosted config/script files). Entries in
      *     ResolvedManifest::$mods always ignore this and go to mods/{fileName}.
+     * @param ?string $sha1 The file's expected sha1 checksum, if the source
+     *     provides one, verified against the downloaded bytes before writing
+     *     (see FileHashVerifier). Deliberately separate from $sourceFileId,
+     *     which already means something else per source (CurseForge's real
+     *     numeric file ID, used for exclusion-list matching) - conflating
+     *     "unique identifier" with "verification hash" isn't safe to lean on
+     *     further even though Modrinth/FTB currently reuse their sha1 as
+     *     $sourceFileId too.
      */
     public function __construct(
         public readonly ?string $fileName,
@@ -24,6 +32,7 @@ class ResolvedModEntry
         public readonly ?string $sourceProjectId,
         public readonly ?string $sourceFileId,
         public readonly ?string $destinationPath = null,
+        public readonly ?string $sha1 = null,
     ) {
     }
 }

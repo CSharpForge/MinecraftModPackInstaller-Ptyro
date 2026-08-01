@@ -15,6 +15,7 @@ use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackIns
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ModpackSourceFactory;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ServerEggInspector;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\EggCompatibilityChecker;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\MemoryAdvisor;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ResolvedModEntry;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\TempDirectory;
 
@@ -102,6 +103,11 @@ class PreviewModpackJob implements ShouldQueue
                 $eggInfo['dockerImage'],
                 $eggInfo['startupCommand'],
             );
+
+            $memoryReason = MemoryAdvisor::reason($manifest->recommendedMemoryMb, $manifest->minimumMemoryMb, $server->memory);
+            if ($memoryReason) {
+                $compatibility['reasons'][] = $memoryReason;
+            }
 
             $job->update([
                 'minecraft_version' => $manifest->minecraftVersion,

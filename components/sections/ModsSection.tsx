@@ -9,7 +9,11 @@ import http, { httpErrorToHuman } from '@/api/http';
 import ModpackCard, { Modpack, ModpackSource } from '../elements/ModpackCard';
 import ModpackDetail, { ModpackFile } from '../elements/ModpackDetail';
 import InstalledModsList, { ModSlot } from '../elements/InstalledModsList';
+import ModDependencyConfirm, { ResolvedDependency } from '../elements/ModDependencyConfirm';
 import { SOURCES, MOD_SOURCES } from '../util/sources';
+
+/** Sources whose file/version metadata includes per-mod dependency info. */
+const DEPENDENCY_RESOLVING_SOURCES: ModpackSource[] = ['curseforge', 'modrinth'];
 
 /**
  * Individual mod install/manage, separate from the full-modpack flow in
@@ -42,6 +46,10 @@ export default () => {
 
     const [directUrlInput, setDirectUrlInput] = useState('');
     const [directUrlNameInput, setDirectUrlNameInput] = useState('');
+
+    const [pendingFile, setPendingFile] = useState<ModpackFile | null>(null);
+    const [dependencies, setDependencies] = useState<ResolvedDependency[] | null>(null);
+    const [resolvingDeps, setResolvingDeps] = useState(false);
 
     const [slots, setSlots] = useState<ModSlot[]>([]);
     const [slotsLoading, setSlotsLoading] = useState(false);
@@ -112,6 +120,13 @@ export default () => {
             .then(() => setFilesLoading(false));
     };
 
+    // CurseForge doesn't include changelogs in its file list - fetched
+    // lazily, only for whichever version the user actually expands.
+    const fetchChangelog = (file: ModpackFile): Promise<string> => {
+        if (!selectedMod) return Promise.reject();
+        return http.get(`${base}/mods/${selectedMod.id}/files/${file.id}/changelog`).then(({ data }) => data.data ?? '');
+    };
+
     const installFile = (file: ModpackFile) => {
         if (!selectedMod) return;
         clearFlashes('mods');
@@ -126,6 +141,8 @@ export default () => {
         })
             .then(() => {
                 setSelectedMod(null);
+                setPendingFile(null);
+                setDependencies(null);
                 loadSlots();
             })
             .catch((error) => {
@@ -136,6 +153,99 @@ export default () => {
                 }
             })
             .then(() => setInstalling(false));
+    };
+
+    // For CurseForge/Modrinth, resolve the mod's own declared dependencies
+    // before installing, so the user can opt into the ones it needs -
+    // resolution failing must never block installing the mod itself.
+    const resolveAndConfirm = (file: ModpackFile) => {
+        if (!selectedMod) return;
+        const mod = selectedMod;
+
+        if (!DEPENDENCY_RESOLVING_SOURCES.includes(mod.source)) {
+            installFile(file);
+            return;
+        }
+
+        clearFlashes('mods');
+        setPendingFile(file);
+        setResolvingDeps(true);
+
+        http.post(`${base}/servers/${uuid}/mods/dependencies`, {
+            source: mod.source,
+            mod_id: mod.id,
+            file_id: file.id,
+            game_versions: file.gameVersions,
+        })
+            .then(({ data }) => {
+                const notYetInstalled = (data.data as ResolvedDependency[]).filter(
+                    (dep) => !slots.some((s) => s.source === mod.source && s.source_project_id === dep.source_project_id && s.installed),
+                );
+
+                if (notYetInstalled.length === 0) {
+                    installFile(file);
+                } else {
+                    setDependencies(notYetInstalled);
+                }
+            })
+            .catch(() => installFile(file))
+            .then(() => setResolvingDeps(false));
+    };
+
+    const pollUntilDone = (jobId: number): Promise<void> =>
+        new Promise((resolve) => {
+            const tick = () => {
+                http.get(`${base}/servers/${uuid}/mods/${jobId}`)
+                    .then(({ data }) => {
+                        if (data.status === 'completed' || data.status === 'failed') {
+                            resolve();
+                        } else {
+                            setTimeout(tick, 1500);
+                        }
+                    })
+                    .catch(() => resolve()); // don't hang the batch on a transient poll error
+            };
+            tick();
+        });
+
+    const installOne = (
+        modSource: ModpackSource,
+        projectId: string,
+        fileId: string,
+        name: string | null,
+        fileName: string | null,
+    ): Promise<void> =>
+        http.post(`${base}/servers/${uuid}/mods`, { source: modSource, mod_id: projectId, file_id: fileId, mod_name: name, file_name: fileName })
+            .then(({ data }) => pollUntilDone(data.id));
+
+    // Installs the originally-selected mod, then each chosen dependency
+    // sequentially (ModController::hasActiveOperation() 409s a second
+    // concurrent mod job per server, so this can't fire them in parallel) -
+    // each one becomes its own ordinary, independently-tracked mod slot,
+    // exactly like installing it manually would.
+    const confirmWithDependencies = async (selected: ResolvedDependency[]) => {
+        if (!selectedMod || !pendingFile) return;
+        const mod = selectedMod;
+        const file = pendingFile;
+        clearFlashes('mods');
+        setInstalling(true);
+
+        try {
+            await installOne(mod.source, mod.id, file.id, mod.name, file.fileName);
+
+            for (const dep of selected) {
+                if (!dep.source_file_id) continue; // unresolvable - nothing sane to install
+                await installOne(mod.source, dep.source_project_id, dep.source_file_id, dep.display_name, dep.file_name);
+            }
+        } catch (error) {
+            addError({ key: 'mods', message: httpErrorToHuman(error) });
+        } finally {
+            setDependencies(null);
+            setPendingFile(null);
+            setSelectedMod(null);
+            setInstalling(false);
+            loadSlots();
+        }
     };
 
     // Direct URL has no search/lookup/version-list step - paste a jar URL and
@@ -239,14 +349,22 @@ export default () => {
                         {SOURCES[source].label} is currently disabled. Ask an administrator to enable it in the panel&apos;s admin &rarr;
                         Extensions &rarr; Modpack Installer settings.
                     </p>
+                ) : dependencies ? (
+                    <ModDependencyConfirm
+                        dependencies={dependencies}
+                        installing={installing}
+                        onConfirm={confirmWithDependencies}
+                        onCancel={() => pendingFile && installFile(pendingFile)}
+                    />
                 ) : selectedMod ? (
                     <ModpackDetail
                         pack={selectedMod}
                         files={files}
                         loading={filesLoading}
-                        disabled={installing}
-                        onInstall={installFile}
+                        disabled={installing || resolvingDeps}
+                        onInstall={resolveAndConfirm}
                         onBack={() => setSelectedMod(null)}
+                        onFetchChangelog={selectedMod.source === 'curseforge' ? fetchChangelog : undefined}
                     />
                 ) : SOURCES[source].kind === 'url' ? (
                     <form onSubmit={installDirectUrl} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem', maxWidth: '32rem' }}>

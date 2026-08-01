@@ -10,6 +10,7 @@ use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\
 Route::get('/search', [SearchController::class, 'search']);
 Route::get('/search/mods', [SearchController::class, 'searchMods']);
 Route::get('/mods/{modId}/files', [SearchController::class, 'files']);
+Route::get('/mods/{modId}/files/{fileId}/changelog', [SearchController::class, 'changelog']);
 Route::get('/mods/{modId}', [SearchController::class, 'lookupById']);
 
 Route::get('/modrinth/search', [ModrinthSearchController::class, 'search']);
@@ -31,6 +32,7 @@ Route::get('/servers/{server}/install/latest', [InstallController::class, 'lates
 Route::get('/servers/{server}/install/{jobId}', [InstallController::class, 'status']);
 
 Route::post('/servers/{server}/mods', [ModController::class, 'store']);
+Route::post('/servers/{server}/mods/dependencies', [ModController::class, 'dependencies']);
 Route::post('/servers/{server}/mods/uninstall', [ModController::class, 'uninstall']);
 Route::get('/servers/{server}/mods/history', [ModController::class, 'history']);
 Route::get('/servers/{server}/mods/latest', [ModController::class, 'latest']);

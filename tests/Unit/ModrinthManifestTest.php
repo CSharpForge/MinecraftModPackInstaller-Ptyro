@@ -82,6 +82,7 @@ class ModrinthManifestTest extends TestCase
         $this->assertSame('sodium-fabric-0.5.jar', $manifest->mods[0]->fileName);
         $this->assertSame('https://cdn.modrinth.com/data/sodium/versions/x/sodium.jar', $manifest->mods[0]->downloadUrl);
         $this->assertSame('abc123', $manifest->mods[0]->sourceFileId);
+        $this->assertSame('abc123', $manifest->mods[0]->sha1);
         $this->assertNull($manifest->mods[0]->sourceProjectId);
     }
 

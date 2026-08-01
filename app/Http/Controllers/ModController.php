@@ -11,6 +11,9 @@ use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModInstall
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\InstallSingleModJob;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\UninstallSingleModJob;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\CleanupModpackBackupsJob;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ModpackSourceFactory;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\Contracts\DependencyResolvingSource;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ResolvedDependency;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\Concerns\ResolvesServer;
 use Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Client\BlueprintClientLibrary as BlueprintExtensionLibrary;
 
@@ -80,6 +83,41 @@ class ModController extends Controller
         CleanupModpackBackupsJob::dispatch();
 
         return new JsonResponse(['id' => $job->id, 'status' => $job->status, 'job_type' => $job->job_type], 202);
+    }
+
+    /**
+     * Resolves a single mod file's own declared dependencies (required and
+     * optional) into concrete installable file references, so the Mods tab
+     * can offer to install them alongside the mod the user actually picked.
+     * Read-only - no job/DB row, resolved fresh on each call. Only
+     * curseforge/modrinth carry per-mod dependency metadata; FTB isn't
+     * offered on this tab at all and Direct URL has no platform metadata to
+     * resolve from, so both simply return an empty list here.
+     */
+    public function dependencies(Request $request, Server $server): JsonResponse
+    {
+        $server = $this->authorizeServer($request, $server);
+
+        $data = $request->validate([
+            'source' => 'required|string|in:' . implode(',', [ModpackInstallJob::SOURCE_CURSEFORGE, ModpackInstallJob::SOURCE_MODRINTH]),
+            'mod_id' => 'required|string',
+            'file_id' => 'required|string',
+            'game_versions' => 'nullable|array',
+            'game_versions.*' => 'string',
+        ]);
+
+        $source = ModpackSourceFactory::make($data['source'], $this->blueprint);
+
+        if (!$source instanceof DependencyResolvingSource) {
+            return new JsonResponse(['data' => []]);
+        }
+
+        $dependencies = $source->resolveDependencies(
+            ['project_id' => $data['mod_id'], 'file_id' => $data['file_id']],
+            $data['game_versions'] ?? [],
+        );
+
+        return new JsonResponse(['data' => array_map(self::dependencyPayload(...), $dependencies)]);
     }
 
     public function uninstall(Request $request, Server $server): JsonResponse
@@ -198,6 +236,18 @@ class ModController extends Controller
             'file_name' => $job->file_name,
             'has_file_errors' => $job->has_file_errors,
             'log' => $job->log,
+        ];
+    }
+
+    private static function dependencyPayload(ResolvedDependency $dependency): array
+    {
+        return [
+            'source_project_id' => $dependency->sourceProjectId,
+            'source_file_id' => $dependency->sourceFileId,
+            'display_name' => $dependency->displayName,
+            'file_name' => $dependency->fileName,
+            'required' => $dependency->required,
+            'version_verified' => $dependency->versionVerified,
         ];
     }
 

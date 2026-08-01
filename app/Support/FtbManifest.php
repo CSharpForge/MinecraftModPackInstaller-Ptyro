@@ -53,6 +53,7 @@ class FtbManifest
                     displayName: $name,
                     sourceProjectId: isset($curseforge['project']) ? (string) $curseforge['project'] : null,
                     sourceFileId: isset($curseforge['file']) ? (string) $curseforge['file'] : ($file['sha1'] ?? null),
+                    sha1: $file['sha1'] ?? null,
                 );
 
                 continue;
@@ -65,8 +66,11 @@ class FtbManifest
                 sourceProjectId: null,
                 sourceFileId: $file['sha1'] ?? null,
                 destinationPath: ($path !== '' ? $path . '/' : '') . $name,
+                sha1: $file['sha1'] ?? null,
             );
         }
+
+        $specs = $version['specs'] ?? [];
 
         return new ResolvedManifest(
             minecraftVersion: $minecraftVersion,
@@ -75,6 +79,8 @@ class FtbManifest
             overridesFolders: [],
             mods: $mods,
             remoteOverrides: $remoteOverrides,
+            minimumMemoryMb: $specs['minimum'] ?? null,
+            recommendedMemoryMb: $specs['recommended'] ?? null,
         );
     }
 
