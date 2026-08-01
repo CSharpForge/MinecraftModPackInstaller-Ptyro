@@ -66,7 +66,9 @@
         </div>
       </div>
     </div>
+  </div>
 
+  <div class="row">
     <div class="col-xs-12 col-md-6">
       <div class="box box-primary">
         <div class="box-header with-border">
