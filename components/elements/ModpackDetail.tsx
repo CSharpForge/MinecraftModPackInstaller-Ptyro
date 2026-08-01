@@ -27,9 +27,11 @@ interface Props {
     onBack: () => void;
     /** CurseForge changelogs aren't included in the version list - fetched lazily the first time a row is expanded. Omit for sources with no changelog support. */
     onFetchChangelog?: (file: ModpackFile) => Promise<string>;
+    /** True if this pack/mod is already installed for this server - the same click becomes an update job server-side, so the button should say so. */
+    alreadyInstalled?: boolean;
 }
 
-export default ({ pack, files, loading, disabled, onInstall, onBack, onFetchChangelog }: Props) => {
+export default ({ pack, files, loading, disabled, onInstall, onBack, onFetchChangelog, alreadyInstalled }: Props) => {
     const [expandedId, setExpandedId] = useState<string | null>(null);
     const [changelogs, setChangelogs] = useState<Record<string, string>>({});
     const [changelogLoading, setChangelogLoading] = useState<string | null>(null);
@@ -107,7 +109,7 @@ export default ({ pack, files, loading, disabled, onInstall, onBack, onFetchChan
                                                     cursor: disabled ? 'not-allowed' : 'pointer',
                                                 }}
                                             >
-                                                Install
+                                                {alreadyInstalled ? 'Update' : 'Install'}
                                             </button>
                                         </td>
                                     </tr>

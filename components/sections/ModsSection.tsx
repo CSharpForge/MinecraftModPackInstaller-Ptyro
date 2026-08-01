@@ -379,6 +379,7 @@ export default () => {
                         onInstall={resolveAndConfirm}
                         onBack={() => setSelectedMod(null)}
                         onFetchChangelog={selectedMod.source === 'curseforge' ? fetchChangelog : undefined}
+                        alreadyInstalled={slots.some((s) => s.source === selectedMod.source && s.source_project_id === selectedMod.id && s.installed)}
                     />
                 ) : SOURCES[source].kind === 'url' ? (
                     <form onSubmit={installDirectUrl} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem', maxWidth: '32rem' }}>

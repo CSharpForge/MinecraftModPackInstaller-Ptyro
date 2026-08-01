@@ -441,6 +441,7 @@ export default () => {
                         onInstall={startPreview}
                         onBack={() => setSelectedPack(null)}
                         onFetchChangelog={selectedPack.source === 'curseforge' ? fetchChangelog : undefined}
+                        alreadyInstalled={!!job?.installed}
                     />
                 ) : SOURCES[source].kind === 'url' ? (
                     <form onSubmit={startDirectUrlPreview} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem', maxWidth: '32rem' }}>
