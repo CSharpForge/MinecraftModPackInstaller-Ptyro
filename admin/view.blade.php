@@ -54,10 +54,8 @@
         <div class="box-body">
           <div class="col-xs-12">
             <div class="checkbox">
-              <label>
-                <input type="checkbox" name="modrinth_enabled" value="1" {{ $modrinthEnabled ? 'checked' : '' }} />
-                Enable Modrinth as a modpack source
-              </label>
+              <input type="checkbox" name="modrinth_enabled" id="modrinth_enabled" value="1" {{ $modrinthEnabled ? 'checked' : '' }} />
+              <label for="modrinth_enabled">Enable Modrinth as a modpack source</label>
             </div>
 
             <p class="text-muted small">
@@ -77,10 +75,8 @@
         <div class="box-body">
           <div class="col-xs-12">
             <div class="checkbox">
-              <label>
-                <input type="checkbox" name="ftb_enabled" value="1" {{ $ftbEnabled ? 'checked' : '' }} />
-                Enable FTB (Feed The Beast) as a modpack source
-              </label>
+              <input type="checkbox" name="ftb_enabled" id="ftb_enabled" value="1" {{ $ftbEnabled ? 'checked' : '' }} />
+              <label for="ftb_enabled">Enable FTB (Feed The Beast) as a modpack source</label>
             </div>
 
             <p class="text-muted small">
@@ -100,10 +96,8 @@
         <div class="box-body">
           <div class="col-xs-12">
             <div class="checkbox">
-              <label>
-                <input type="checkbox" name="direct_url_enabled" value="1" {{ $directUrlEnabled ? 'checked' : '' }} />
-                Allow installing from a directly-pasted URL
-              </label>
+              <input type="checkbox" name="direct_url_enabled" id="direct_url_enabled" value="1" {{ $directUrlEnabled ? 'checked' : '' }} />
+              <label for="direct_url_enabled">Allow installing from a directly-pasted URL</label>
             </div>
 
             <p class="text-muted small">
