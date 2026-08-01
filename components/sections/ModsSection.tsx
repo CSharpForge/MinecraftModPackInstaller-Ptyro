@@ -53,6 +53,7 @@ export default () => {
 
     const [slots, setSlots] = useState<ModSlot[]>([]);
     const [slotsLoading, setSlotsLoading] = useState(false);
+    const [uninstallBusy, setUninstallBusy] = useState(false);
 
     const loadSlots = () => {
         setSlotsLoading(true);
@@ -295,9 +296,11 @@ export default () => {
 
     const uninstallMod = (slot: ModSlot) => {
         clearFlashes('mods');
-        if (!window.confirm('Uninstall this mod? Anything it overwrote will be restored.')) {
+        if (!window.confirm('Uninstall this mod? Files it added will be removed and anything it overwrote will be restored.')) {
             return;
         }
+
+        setUninstallBusy(true);
 
         http.post(`${base}/servers/${uuid}/mods/uninstall`, {
             source: slot.source,
@@ -317,7 +320,8 @@ export default () => {
                 } else {
                     addError({ key: 'mods', message: httpErrorToHuman(error) });
                 }
-            });
+            })
+            .then(() => setUninstallBusy(false));
     };
 
     return (
@@ -326,7 +330,7 @@ export default () => {
                 action={'settings.reinstall'}
                 renderOnError={<p style={{ color: '#9aa1b1' }}>You do not have permission to install mods on this server.</p>}
             >
-                <InstalledModsList slots={slots} loading={slotsLoading} busy={installing} onUninstall={uninstallMod} />
+                <InstalledModsList slots={slots} loading={slotsLoading} busy={installing || uninstallBusy} onUninstall={uninstallMod} />
 
                 {!selectedMod && (
                     <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}>
