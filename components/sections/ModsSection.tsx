@@ -38,6 +38,7 @@ export default () => {
     const [sourceUnavailable, setSourceUnavailable] = useState(false);
     const [query, setQuery] = useState('');
     const [searching, setSearching] = useState(false);
+    const [hasSearched, setHasSearched] = useState(false);
     const [results, setResults] = useState<Modpack[]>([]);
     const [selectedMod, setSelectedMod] = useState<Modpack | null>(null);
     const [files, setFiles] = useState<ModpackFile[]>([]);
@@ -74,6 +75,7 @@ export default () => {
         setSelectedMod(null);
         setApiKeyMissing(false);
         setSourceUnavailable(false);
+        setHasSearched(false);
         setDirectUrlInput('');
         setDirectUrlNameInput('');
         clearFlashes('mods');
@@ -105,7 +107,10 @@ export default () => {
                     addError({ key: 'mods', message: httpErrorToHuman(error) });
                 }
             })
-            .then(() => setSearching(false));
+            .then(() => {
+                setSearching(false);
+                setHasSearched(true);
+            });
     };
 
     const selectMod = (mod: Modpack) => {
@@ -333,18 +338,19 @@ export default () => {
                 <InstalledModsList slots={slots} loading={slotsLoading} busy={installing || uninstallBusy} onUninstall={uninstallMod} />
 
                 {!selectedMod && (
-                    <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
                         {MOD_SOURCES.map((option) => (
                             <button
                                 key={option}
                                 onClick={() => changeSource(option)}
+                                disabled={searching || filesLoading}
                                 style={{
                                     background: source === option ? '#2563eb' : '#1a1e2e',
                                     color: '#fff',
                                     border: '1px solid #2a2e3f',
                                     borderRadius: '4px',
                                     padding: '0.4rem 0.9rem',
-                                    cursor: 'pointer',
+                                    cursor: searching || filesLoading ? 'not-allowed' : 'pointer',
                                 }}
                             >
                                 {SOURCES[option].label}
@@ -422,14 +428,24 @@ export default () => {
                             />
                             <button
                                 type="submit"
-                                style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', padding: '0.5rem 1rem', cursor: 'pointer' }}
+                                disabled={searching}
+                                style={{
+                                    background: searching ? '#2a2e3f' : '#2563eb',
+                                    color: '#fff',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    padding: '0.5rem 1rem',
+                                    cursor: searching ? 'not-allowed' : 'pointer',
+                                }}
                             >
-                                Search
+                                {searching ? 'Searching...' : 'Search'}
                             </button>
                         </form>
 
                         {searching ? (
                             <Spinner centered />
+                        ) : results.length === 0 && hasSearched ? (
+                            <p style={{ color: '#9aa1b1' }}>No {SOURCES[source].label} mods found{query.trim() ? ` for "${query.trim()}"` : ''}.</p>
                         ) : (
                             results.map((mod) => <ModpackCard key={`${mod.source}-${mod.id}`} pack={mod} onSelect={selectMod} />)
                         )}

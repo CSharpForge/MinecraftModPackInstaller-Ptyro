@@ -26,6 +26,7 @@ export default () => {
     const [sourceUnavailable, setSourceUnavailable] = useState(false);
     const [query, setQuery] = useState('');
     const [searching, setSearching] = useState(false);
+    const [hasSearched, setHasSearched] = useState(false);
     const [searchUnavailable, setSearchUnavailable] = useState(false);
     const [projectIdInput, setProjectIdInput] = useState('');
     const [lookingUp, setLookingUp] = useState(false);
@@ -37,6 +38,7 @@ export default () => {
     const [directUrlInput, setDirectUrlInput] = useState('');
     const [directUrlNameInput, setDirectUrlNameInput] = useState('');
 
+    const [previewSubmitting, setPreviewSubmitting] = useState(false);
     const [previewTarget, setPreviewTarget] = useState<{ pack: Modpack; file: ModpackFile } | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [installingFinal, setInstallingFinal] = useState(false);
@@ -145,7 +147,10 @@ export default () => {
                     addError({ key: 'modpacks', message: httpErrorToHuman(error) });
                 }
             })
-            .then(() => setSearching(false));
+            .then(() => {
+                setSearching(false);
+                setHasSearched(true);
+            });
     };
 
     // CurseForge/Modrinth's own search already returns a popularity-sorted
@@ -167,6 +172,7 @@ export default () => {
         setApiKeyMissing(false);
         setSourceUnavailable(false);
         setSearchUnavailable(false);
+        setHasSearched(false);
         setDirectUrlInput('');
         setDirectUrlNameInput('');
         clearFlashes('modpacks');
@@ -269,6 +275,7 @@ export default () => {
         const pack: Modpack = { id: url, source: 'direct_url', name, summary: '', downloadCount: 0 };
         const file: ModpackFile = { id: 'direct', fileName: '', displayName: name, gameVersions: [], releaseType: 1 };
 
+        setPreviewSubmitting(true);
         setPreviewTarget({ pack, file });
 
         http.post(`${base}/servers/${uuid}/install/preview`, {
@@ -287,7 +294,8 @@ export default () => {
                     addError({ key: 'modpacks', message: httpErrorToHuman(error) });
                 }
                 setPreviewTarget(null);
-            });
+            })
+            .then(() => setPreviewSubmitting(false));
     };
 
     const cancelPreview = () => {
@@ -380,18 +388,19 @@ export default () => {
                 renderOnError={<p style={{ color: '#9aa1b1' }}>You do not have permission to install modpacks on this server.</p>}
             >
                 {!selectedPack && !previewTarget && (
-                    <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
                         {MODPACK_SOURCES.map((option) => (
                             <button
                                 key={option}
                                 onClick={() => changeSource(option)}
+                                disabled={searching || lookingUp || filesLoading || previewSubmitting}
                                 style={{
                                     background: source === option ? '#2563eb' : '#1a1e2e',
                                     color: '#fff',
                                     border: '1px solid #2a2e3f',
                                     borderRadius: '4px',
                                     padding: '0.4rem 0.9rem',
-                                    cursor: 'pointer',
+                                    cursor: searching || lookingUp || filesLoading || previewSubmitting ? 'not-allowed' : 'pointer',
                                 }}
                             >
                                 {SOURCES[option].label}
@@ -459,9 +468,18 @@ export default () => {
                         />
                         <button
                             type="submit"
-                            style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', padding: '0.5rem 1rem', cursor: 'pointer', alignSelf: 'flex-start' }}
+                            disabled={previewSubmitting}
+                            style={{
+                                background: previewSubmitting ? '#2a2e3f' : '#2563eb',
+                                color: '#fff',
+                                border: 'none',
+                                borderRadius: '4px',
+                                padding: '0.5rem 1rem',
+                                cursor: previewSubmitting ? 'not-allowed' : 'pointer',
+                                alignSelf: 'flex-start',
+                            }}
                         >
-                            Preview install
+                            {previewSubmitting ? 'Starting preview...' : 'Preview install'}
                         </button>
                     </form>
                 ) : (
@@ -475,9 +493,17 @@ export default () => {
                             />
                             <button
                                 type="submit"
-                                style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', padding: '0.5rem 1rem', cursor: 'pointer' }}
+                                disabled={searching}
+                                style={{
+                                    background: searching ? '#2a2e3f' : '#2563eb',
+                                    color: '#fff',
+                                    border: 'none',
+                                    borderRadius: '4px',
+                                    padding: '0.5rem 1rem',
+                                    cursor: searching ? 'not-allowed' : 'pointer',
+                                }}
                             >
-                                Search
+                                {searching ? 'Searching...' : 'Search'}
                             </button>
                         </form>
 
@@ -505,6 +531,8 @@ export default () => {
 
                         {searching ? (
                             <Spinner centered />
+                        ) : results.length === 0 && hasSearched ? (
+                            <p style={{ color: '#9aa1b1' }}>No {SOURCES[source].label} modpacks found{query.trim() ? ` for "${query.trim()}"` : ''}.</p>
                         ) : (
                             results.map((pack) => <ModpackCard key={`${pack.source}-${pack.id}`} pack={pack} onSelect={selectPack} />)
                         )}
