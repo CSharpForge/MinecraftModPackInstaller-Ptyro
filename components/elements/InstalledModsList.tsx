@@ -34,6 +34,7 @@ export default ({ slots, loading, busy, onUninstall }: Props) => {
             ) : installed.length === 0 ? (
                 <p style={{ color: '#9aa1b1' }}>No mods installed yet.</p>
             ) : (
+                <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                         <tr style={{ textAlign: 'left', color: '#9aa1b1', fontSize: '0.8rem' }}>
@@ -85,6 +86,7 @@ export default ({ slots, loading, busy, onUninstall }: Props) => {
                         ))}
                     </tbody>
                 </table>
+                </div>
             )}
         </div>
     );

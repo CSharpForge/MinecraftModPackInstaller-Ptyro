@@ -67,6 +67,7 @@ export default ({ pack, files, loading, disabled, onInstall, onBack, onFetchChan
             {loading ? (
                 <p style={{ color: '#9aa1b1' }}>Loading versions...</p>
             ) : (
+                <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                         <tr style={{ textAlign: 'left', color: '#9aa1b1', fontSize: '0.8rem' }}>
@@ -132,6 +133,7 @@ export default ({ pack, files, loading, disabled, onInstall, onBack, onFetchChan
                         })}
                     </tbody>
                 </table>
+                </div>
             )}
         </div>
     );

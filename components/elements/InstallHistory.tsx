@@ -32,6 +32,7 @@ export default ({ jobs, loading, busy, onRollback }: Props) => (
         ) : jobs.length === 0 ? (
             <p style={{ color: '#9aa1b1' }}>No install activity yet.</p>
         ) : (
+            <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                     <tr style={{ textAlign: 'left', color: '#9aa1b1', fontSize: '0.8rem' }}>
@@ -79,6 +80,7 @@ export default ({ jobs, loading, busy, onRollback }: Props) => (
                     ))}
                 </tbody>
             </table>
+            </div>
         )}
     </div>
 );
