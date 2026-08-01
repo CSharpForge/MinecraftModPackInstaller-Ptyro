@@ -17,6 +17,12 @@ class ResolvedManifest
      *     server install). A missing folder is simply skipped, so sources
      *     with only one folder (CurseForge) just pass a single-item array.
      * @param ResolvedModEntry[] $mods
+     * @param ResolvedModEntry[] $remoteOverrides Individually-hosted files
+     *     (each carrying its own ResolvedModEntry::$destinationPath) that
+     *     behave like overrides - always idempotently reapplied on update,
+     *     never diffed/removed the way $mods is - rather than files sitting
+     *     in a folder inside the downloaded zip. Only FTB populates this so
+     *     far, since its file list has no mods/ + overrides/ zip split.
      */
     public function __construct(
         public readonly ?string $minecraftVersion,
@@ -24,6 +30,7 @@ class ResolvedManifest
         public readonly ?string $modLoaderVersion,
         public readonly array $overridesFolders,
         public readonly array $mods,
+        public readonly array $remoteOverrides = [],
     ) {
     }
 

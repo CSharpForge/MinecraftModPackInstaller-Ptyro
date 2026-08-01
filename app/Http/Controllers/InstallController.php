@@ -14,18 +14,23 @@ use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\PreviewModpa
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\UninstallModpackJob;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\RollbackModpackJob;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\Concerns\ResolvesServer;
+use Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Client\BlueprintClientLibrary as BlueprintExtensionLibrary;
 
 class InstallController extends Controller
 {
     use ResolvesServer;
+
+    public function __construct(private BlueprintExtensionLibrary $blueprint)
+    {
+    }
 
     public function store(Request $request, Server $server): JsonResponse
     {
         $server = $this->authorizeServer($request, $server);
 
         $data = $request->validate([
-            'source' => 'nullable|string|in:curseforge,modrinth',
-            'mod_id' => 'required|string',
+            'source' => 'nullable|string|in:' . implode(',', ModpackInstallJob::SOURCES),
+            'mod_id' => $this->modIdRules($request),
             'file_id' => 'required|string',
             'modpack_name' => 'nullable|string|max:191',
             'file_name' => 'nullable|string|max:191',
@@ -33,11 +38,16 @@ class InstallController extends Controller
             'excluded_file_ids.*' => 'string',
         ]);
 
+        $source = $data['source'] ?? ModpackInstallJob::SOURCE_CURSEFORGE;
+
+        if ($source === ModpackInstallJob::SOURCE_DIRECT_URL && !$this->directUrlEnabled()) {
+            return new JsonResponse(['error' => 'direct_url_disabled'], 409);
+        }
+
         if ($this->hasActiveOperation($server)) {
             return new JsonResponse(['error' => 'install_in_progress'], 409);
         }
 
-        $source = $data['source'] ?? ModpackInstallJob::SOURCE_CURSEFORGE;
         $state = ModpackInstallState::forServer($server);
 
         $job = ModpackInstallJob::query()->create([
@@ -70,14 +80,18 @@ class InstallController extends Controller
         $server = $this->authorizeServer($request, $server);
 
         $data = $request->validate([
-            'source' => 'nullable|string|in:curseforge,modrinth',
-            'mod_id' => 'required|string',
+            'source' => 'nullable|string|in:' . implode(',', ModpackInstallJob::SOURCES),
+            'mod_id' => $this->modIdRules($request),
             'file_id' => 'required|string',
             'modpack_name' => 'nullable|string|max:191',
             'file_name' => 'nullable|string|max:191',
         ]);
 
         $source = $data['source'] ?? ModpackInstallJob::SOURCE_CURSEFORGE;
+
+        if ($source === ModpackInstallJob::SOURCE_DIRECT_URL && !$this->directUrlEnabled()) {
+            return new JsonResponse(['error' => 'direct_url_disabled'], 409);
+        }
 
         $job = ModpackInstallJob::query()->create([
             'server_id' => $server->id,
@@ -257,6 +271,31 @@ class InstallController extends Controller
             'preview_result' => $job->preview_result,
             'log' => $job->log,
         ];
+    }
+
+    /**
+     * mod_id doubles as "the pasted URL" for direct_url - add a format check
+     * on top of the plain required|string every other source uses.
+     *
+     * @return string[]
+     */
+    private function modIdRules(Request $request): array
+    {
+        $source = $request->input('source') ?: ModpackInstallJob::SOURCE_CURSEFORGE;
+
+        return $source === ModpackInstallJob::SOURCE_DIRECT_URL
+            ? ['required', 'string', 'url']
+            : ['required', 'string'];
+    }
+
+    /**
+     * Direct URL defaults OFF (unlike every other source) - fetching a URL
+     * the user, not an admin-configured API, supplies is a real SSRF surface
+     * (see UrlSafetyChecker), so an admin must opt in explicitly.
+     */
+    private function directUrlEnabled(): bool
+    {
+        return $this->blueprint->dbGet('modpackinstaller', 'config:direct_url_enabled', '0') !== '0';
     }
 
     private function hasActiveOperation(Server $server): bool

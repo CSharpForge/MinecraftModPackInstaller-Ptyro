@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\SearchController;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\ModrinthSearchController;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\FtbSearchController;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\InstallController;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\ModController;
 
@@ -15,6 +16,11 @@ Route::get('/modrinth/search', [ModrinthSearchController::class, 'search']);
 Route::get('/modrinth/search/mods', [ModrinthSearchController::class, 'searchMods']);
 Route::get('/modrinth/projects/{idOrSlug}/versions', [ModrinthSearchController::class, 'versions']);
 Route::get('/modrinth/projects/{idOrSlug}', [ModrinthSearchController::class, 'lookup']);
+
+// FTB is packs-only - no /ftb/search/mods equivalent (see FtbSearchController).
+Route::get('/ftb/search', [FtbSearchController::class, 'search']);
+Route::get('/ftb/projects/{idOrSlug}/versions', [FtbSearchController::class, 'versions']);
+Route::get('/ftb/projects/{idOrSlug}', [FtbSearchController::class, 'lookup']);
 
 Route::post('/servers/{server}/install', [InstallController::class, 'store']);
 Route::post('/servers/{server}/install/preview', [InstallController::class, 'preview']);

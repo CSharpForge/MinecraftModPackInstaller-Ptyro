@@ -49,6 +49,16 @@ class ModpackInstallJob extends Model
 
     public const SOURCE_CURSEFORGE = 'curseforge';
     public const SOURCE_MODRINTH = 'modrinth';
+    public const SOURCE_FTB = 'ftb';
+    public const SOURCE_DIRECT_URL = 'direct_url';
+
+    /** Every source value valid in the `source` column - used by controller validation's `in:` rule. */
+    public const SOURCES = [
+        self::SOURCE_CURSEFORGE,
+        self::SOURCE_MODRINTH,
+        self::SOURCE_FTB,
+        self::SOURCE_DIRECT_URL,
+    ];
 
     /**
      * Job types that touch server files and must be mutually exclusive per

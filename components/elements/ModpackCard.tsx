@@ -1,6 +1,7 @@
 import React from 'react';
+import { ModpackSource } from '../util/sources';
 
-export type ModpackSource = 'curseforge' | 'modrinth';
+export type { ModpackSource };
 
 export interface Modpack {
     id: string;

@@ -9,11 +9,7 @@ import http, { httpErrorToHuman } from '@/api/http';
 import ModpackCard, { Modpack, ModpackSource } from '../elements/ModpackCard';
 import ModpackDetail, { ModpackFile } from '../elements/ModpackDetail';
 import InstalledModsList, { ModSlot } from '../elements/InstalledModsList';
-
-const sourceLabel: Record<ModpackSource, string> = {
-    curseforge: 'CurseForge',
-    modrinth: 'Modrinth',
-};
+import { SOURCES, MOD_SOURCES } from '../util/sources';
 
 /**
  * Individual mod install/manage, separate from the full-modpack flow in
@@ -23,6 +19,9 @@ const sourceLabel: Record<ModpackSource, string> = {
  * job's status - the installed-mods list just refreshes once the
  * install/uninstall request resolves, which is a deliberate simplification
  * given a server can have many independent mod slots at once.
+ *
+ * FTB is packs-only (see util/sources.ts) so it's never offered here, only
+ * on the Modpacks tab.
  */
 export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
@@ -40,6 +39,9 @@ export default () => {
     const [files, setFiles] = useState<ModpackFile[]>([]);
     const [filesLoading, setFilesLoading] = useState(false);
     const [installing, setInstalling] = useState(false);
+
+    const [directUrlInput, setDirectUrlInput] = useState('');
+    const [directUrlNameInput, setDirectUrlNameInput] = useState('');
 
     const [slots, setSlots] = useState<ModSlot[]>([]);
     const [slotsLoading, setSlotsLoading] = useState(false);
@@ -62,6 +64,8 @@ export default () => {
         setResults([]);
         setSelectedMod(null);
         setSourceUnavailable(false);
+        setDirectUrlInput('');
+        setDirectUrlNameInput('');
         clearFlashes('mods');
     };
 
@@ -71,9 +75,7 @@ export default () => {
         setSearching(true);
         setSelectedMod(null);
 
-        const endpoint = source === 'modrinth' ? `${base}/modrinth/search/mods` : `${base}/search/mods`;
-
-        http.get(endpoint, { params: { query } })
+        http.get(SOURCES[source].searchModsEndpoint!(base), { params: { query } })
             .then(({ data }) => {
                 setApiKeyMissing(false);
                 setSourceUnavailable(false);
@@ -87,7 +89,7 @@ export default () => {
                 const reason = error?.response?.data?.error;
                 if (error?.response?.status === 409 && reason === 'no_api_key') {
                     setApiKeyMissing(true);
-                } else if (error?.response?.status === 409 && reason === 'modrinth_disabled') {
+                } else if (error?.response?.status === 409 && reason === SOURCES[source].disabledReasonKey) {
                     setSourceUnavailable(true);
                 } else {
                     addError({ key: 'mods', message: httpErrorToHuman(error) });
@@ -101,11 +103,7 @@ export default () => {
         setFilesLoading(true);
         clearFlashes('mods');
 
-        const endpoint = mod.source === 'modrinth'
-            ? `${base}/modrinth/projects/${mod.id}/versions`
-            : `${base}/mods/${mod.id}/files`;
-
-        http.get(endpoint)
+        http.get(SOURCES[mod.source].versionsEndpoint!(base, mod.id))
             .then(({ data }) => setFiles((data.data ?? []).map((file: Omit<ModpackFile, 'id'> & { id: string | number }) => ({
                 ...file,
                 id: String(file.id),
@@ -132,6 +130,44 @@ export default () => {
             })
             .catch((error) => {
                 if (error?.response?.status === 409) {
+                    addError({ key: 'mods', message: 'An operation is already in progress for this server.' });
+                } else {
+                    addError({ key: 'mods', message: httpErrorToHuman(error) });
+                }
+            })
+            .then(() => setInstalling(false));
+    };
+
+    // Direct URL has no search/lookup/version-list step - paste a jar URL and
+    // install it directly, same as installFile() but without a ModpackFile.
+    const installDirectUrl = (e?: React.FormEvent) => {
+        e?.preventDefault();
+        const url = directUrlInput.trim();
+        if (!url) {
+            addError({ key: 'mods', message: 'Paste a direct URL to a mod jar.' });
+            return;
+        }
+
+        clearFlashes('mods');
+        setInstalling(true);
+
+        http.post(`${base}/servers/${uuid}/mods`, {
+            source: 'direct_url',
+            mod_id: url,
+            file_id: 'direct',
+            mod_name: directUrlNameInput.trim() || null,
+            file_name: null,
+        })
+            .then(() => {
+                setDirectUrlInput('');
+                setDirectUrlNameInput('');
+                loadSlots();
+            })
+            .catch((error) => {
+                const reason = error?.response?.data?.error;
+                if (error?.response?.status === 409 && reason === 'direct_url_disabled') {
+                    setSourceUnavailable(true);
+                } else if (error?.response?.status === 409) {
                     addError({ key: 'mods', message: 'An operation is already in progress for this server.' });
                 } else {
                     addError({ key: 'mods', message: httpErrorToHuman(error) });
@@ -174,7 +210,7 @@ export default () => {
 
                 {!selectedMod && (
                     <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}>
-                        {(['curseforge', 'modrinth'] as ModpackSource[]).map((option) => (
+                        {MOD_SOURCES.map((option) => (
                             <button
                                 key={option}
                                 onClick={() => changeSource(option)}
@@ -187,7 +223,7 @@ export default () => {
                                     cursor: 'pointer',
                                 }}
                             >
-                                {sourceLabel[option]}
+                                {SOURCES[option].label}
                             </button>
                         ))}
                     </div>
@@ -200,8 +236,8 @@ export default () => {
                     </p>
                 ) : sourceUnavailable ? (
                     <p style={{ color: '#9aa1b1' }}>
-                        Modrinth is currently disabled. Ask an administrator to enable it in the panel&apos;s admin &rarr; Extensions
-                        &rarr; Modpack Installer settings.
+                        {SOURCES[source].label} is currently disabled. Ask an administrator to enable it in the panel&apos;s admin &rarr;
+                        Extensions &rarr; Modpack Installer settings.
                     </p>
                 ) : selectedMod ? (
                     <ModpackDetail
@@ -212,13 +248,43 @@ export default () => {
                         onInstall={installFile}
                         onBack={() => setSelectedMod(null)}
                     />
+                ) : SOURCES[source].kind === 'url' ? (
+                    <form onSubmit={installDirectUrl} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem', maxWidth: '32rem' }}>
+                        <input
+                            value={directUrlInput}
+                            onChange={(e) => setDirectUrlInput(e.target.value)}
+                            placeholder="Paste a direct URL to a mod .jar file"
+                            style={{ padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #2a2e3f', background: '#101322', color: '#fff' }}
+                        />
+                        <input
+                            value={directUrlNameInput}
+                            onChange={(e) => setDirectUrlNameInput(e.target.value)}
+                            placeholder="Optional display name"
+                            style={{ padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #2a2e3f', background: '#101322', color: '#fff' }}
+                        />
+                        <button
+                            type="submit"
+                            disabled={installing}
+                            style={{
+                                background: installing ? '#2a2e3f' : '#2563eb',
+                                color: '#fff',
+                                border: 'none',
+                                borderRadius: '4px',
+                                padding: '0.5rem 1rem',
+                                cursor: installing ? 'not-allowed' : 'pointer',
+                                alignSelf: 'flex-start',
+                            }}
+                        >
+                            {installing ? 'Installing...' : 'Install'}
+                        </button>
+                    </form>
                 ) : (
                     <>
                         <form onSubmit={search} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
                             <input
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
-                                placeholder={`Search ${sourceLabel[source]} mods...`}
+                                placeholder={`Search ${SOURCES[source].label} mods...`}
                                 style={{ flex: 1, padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #2a2e3f', background: '#101322', color: '#fff' }}
                             />
                             <button

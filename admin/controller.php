@@ -23,6 +23,8 @@ class modpackinstallerExtensionController extends Controller
     {
         $apiKey = $this->blueprint->dbGet('modpackinstaller', 'config:curseforge_api_key', '');
         $modrinthEnabled = $this->blueprint->dbGet('modpackinstaller', 'config:modrinth_enabled', '1') !== '0';
+        $ftbEnabled = $this->blueprint->dbGet('modpackinstaller', 'config:ftb_enabled', '1') !== '0';
+        $directUrlEnabled = $this->blueprint->dbGet('modpackinstaller', 'config:direct_url_enabled', '0') !== '0';
 
         $jobs = ModpackInstallJob::query()
             ->with('server:id,uuidShort,name')
@@ -33,6 +35,8 @@ class modpackinstallerExtensionController extends Controller
         return $this->view->make('admin.extensions.modpackinstaller.index', [
             'apiKey' => $apiKey,
             'modrinthEnabled' => $modrinthEnabled,
+            'ftbEnabled' => $ftbEnabled,
+            'directUrlEnabled' => $directUrlEnabled,
             'jobs' => $jobs,
             'root' => '/admin/extensions/modpackinstaller',
             'blueprint' => $this->blueprint,
@@ -47,6 +51,8 @@ class modpackinstallerExtensionController extends Controller
     {
         $this->blueprint->dbSet('modpackinstaller', 'config:curseforge_api_key', trim((string) $request->input('curseforge_api_key')));
         $this->blueprint->dbSet('modpackinstaller', 'config:modrinth_enabled', $request->boolean('modrinth_enabled') ? '1' : '0');
+        $this->blueprint->dbSet('modpackinstaller', 'config:ftb_enabled', $request->boolean('ftb_enabled') ? '1' : '0');
+        $this->blueprint->dbSet('modpackinstaller', 'config:direct_url_enabled', $request->boolean('direct_url_enabled') ? '1' : '0');
 
         return redirect()->route('admin.extensions.modpackinstaller.index');
     }
@@ -59,6 +65,8 @@ class modpackinstallerSettingsFormRequest extends AdminFormRequest
         return [
             'curseforge_api_key' => 'nullable|string|max:191',
             'modrinth_enabled' => 'nullable|boolean',
+            'ftb_enabled' => 'nullable|boolean',
+            'direct_url_enabled' => 'nullable|boolean',
         ];
     }
 
@@ -67,6 +75,8 @@ class modpackinstallerSettingsFormRequest extends AdminFormRequest
         return [
             'curseforge_api_key' => 'CurseForge API key',
             'modrinth_enabled' => 'Modrinth enabled',
+            'ftb_enabled' => 'FTB enabled',
+            'direct_url_enabled' => 'Direct URL enabled',
         ];
     }
 }

@@ -68,6 +68,55 @@
         </div>
       </div>
     </div>
+
+    <div class="col-xs-12 col-md-6">
+      <div class="box box-primary">
+        <div class="box-header with-border">
+          <h3 class="box-title">FTB</h3>
+        </div>
+        <div class="box-body">
+          <div class="col-xs-12">
+            <div class="checkbox">
+              <label>
+                <input type="checkbox" name="ftb_enabled" value="1" {{ $ftbEnabled ? 'checked' : '' }} />
+                Enable FTB (Feed The Beast) as a modpack source
+              </label>
+            </div>
+
+            <p class="text-muted small">
+              FTB's public API (modpacks.ch) is keyless, so no API key is required here. FTB is
+              packs-only - it doesn't add anything to the Mods tab.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xs-12 col-md-6">
+      <div class="box box-danger">
+        <div class="box-header with-border">
+          <h3 class="box-title">Direct URL</h3>
+        </div>
+        <div class="box-body">
+          <div class="col-xs-12">
+            <div class="checkbox">
+              <label>
+                <input type="checkbox" name="direct_url_enabled" value="1" {{ $directUrlEnabled ? 'checked' : '' }} />
+                Allow installing from a directly-pasted URL
+              </label>
+            </div>
+
+            <p class="text-muted small">
+              Lets a server owner paste a URL (a modpack zip on the Modpacks tab, or a single mod jar
+              on the Mods tab) instead of searching a platform. This makes the panel fetch a URL the
+              user - not you - controls; private-network/loopback/link-local addresses are always
+              blocked regardless of this setting, but this is still a wider attack surface than the
+              other sources. Off by default - only enable it if you trust your users with this.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </form>
 

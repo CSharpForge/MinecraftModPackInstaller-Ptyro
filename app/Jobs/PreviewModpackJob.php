@@ -82,6 +82,9 @@ class PreviewModpackJob implements ShouldQueue
             $job->update(['status' => ModpackInstallJobModel::STATUS_INSTALLING]);
             $manifest = $source->parseManifest($extractDir);
             $job->appendLog(sprintf('Resolved %d mod(s)...', count($manifest->mods)));
+            if (!empty($manifest->remoteOverrides)) {
+                $job->appendLog(sprintf('This pack also includes %d config/script file(s), applied automatically.', count($manifest->remoteOverrides)));
+            }
 
             $preview = array_map(static fn (ResolvedModEntry $entry) => [
                 'projectId' => $entry->sourceProjectId,

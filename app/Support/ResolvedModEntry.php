@@ -10,12 +10,20 @@ namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support;
  */
 class ResolvedModEntry
 {
+    /**
+     * @param ?string $destinationPath Only set (and only meaningful) for
+     *     entries in ResolvedManifest::$remoteOverrides - where a file needs
+     *     to land somewhere other than mods/{fileName} (e.g. FTB's
+     *     individually-hosted config/script files). Entries in
+     *     ResolvedManifest::$mods always ignore this and go to mods/{fileName}.
+     */
     public function __construct(
         public readonly ?string $fileName,
         public readonly ?string $downloadUrl,
         public readonly string $displayName,
         public readonly ?string $sourceProjectId,
         public readonly ?string $sourceFileId,
+        public readonly ?string $destinationPath = null,
     ) {
     }
 }

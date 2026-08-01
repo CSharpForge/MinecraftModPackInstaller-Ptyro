@@ -12,6 +12,7 @@ use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\InstallSingl
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\UninstallSingleModJob;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\CleanupModpackBackupsJob;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\Concerns\ResolvesServer;
+use Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Client\BlueprintClientLibrary as BlueprintExtensionLibrary;
 
 /**
  * Mirrors InstallController's shape for individual mod installs, but a
@@ -19,28 +20,42 @@ use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\
  * instead of a single current install - see ModInstallState. history()
  * doubles as "list every mod slot for this server", since that's what the
  * Mods tab's installed-mods list actually needs, not a flat job log.
+ *
+ * Note FTB has no per-mod search/lookup (it's packs-only), so it never
+ * appears here as a source in practice - only curseforge/modrinth/direct_url
+ * are actually reachable from the Mods tab, though validation allows all
+ * SOURCES for consistency with InstallController.
  */
 class ModController extends Controller
 {
     use ResolvesServer;
+
+    public function __construct(private BlueprintExtensionLibrary $blueprint)
+    {
+    }
 
     public function store(Request $request, Server $server): JsonResponse
     {
         $server = $this->authorizeServer($request, $server);
 
         $data = $request->validate([
-            'source' => 'nullable|string|in:curseforge,modrinth',
-            'mod_id' => 'required|string',
+            'source' => 'nullable|string|in:' . implode(',', ModpackInstallJob::SOURCES),
+            'mod_id' => $this->modIdRules($request),
             'file_id' => 'required|string',
             'mod_name' => 'nullable|string|max:191',
             'file_name' => 'nullable|string|max:191',
         ]);
 
+        $source = $data['source'] ?? ModpackInstallJob::SOURCE_CURSEFORGE;
+
+        if ($source === ModpackInstallJob::SOURCE_DIRECT_URL && !$this->directUrlEnabled()) {
+            return new JsonResponse(['error' => 'direct_url_disabled'], 409);
+        }
+
         if ($this->hasActiveOperation($server)) {
             return new JsonResponse(['error' => 'install_in_progress'], 409);
         }
 
-        $source = $data['source'] ?? ModpackInstallJob::SOURCE_CURSEFORGE;
         $state = ModInstallState::forServerAndMod($server, $source, $data['mod_id']);
 
         $job = ModpackInstallJob::query()->create([
@@ -72,7 +87,7 @@ class ModController extends Controller
         $server = $this->authorizeServer($request, $server);
 
         $data = $request->validate([
-            'source' => 'required|string|in:curseforge,modrinth',
+            'source' => 'required|string|in:' . implode(',', ModpackInstallJob::SOURCES),
             'source_project_id' => 'required|string',
         ]);
 
@@ -123,7 +138,7 @@ class ModController extends Controller
         $server = $this->authorizeServer($request, $server);
 
         $data = $request->validate([
-            'source' => 'required|string|in:curseforge,modrinth',
+            'source' => 'required|string|in:' . implode(',', ModpackInstallJob::SOURCES),
             'source_project_id' => 'required|string',
         ]);
 
@@ -193,5 +208,30 @@ class ModController extends Controller
             ->whereIn('job_type', ModpackInstallJob::ACTIVE_OPERATION_TYPES)
             ->whereIn('status', [ModpackInstallJob::STATUS_PENDING, ModpackInstallJob::STATUS_DOWNLOADING, ModpackInstallJob::STATUS_INSTALLING])
             ->exists();
+    }
+
+    /**
+     * mod_id doubles as "the pasted URL" for direct_url - add a format check
+     * on top of the plain required|string every other source uses.
+     *
+     * @return string[]
+     */
+    private function modIdRules(Request $request): array
+    {
+        $source = $request->input('source') ?: ModpackInstallJob::SOURCE_CURSEFORGE;
+
+        return $source === ModpackInstallJob::SOURCE_DIRECT_URL
+            ? ['required', 'string', 'url']
+            : ['required', 'string'];
+    }
+
+    /**
+     * Direct URL defaults OFF (unlike every other source) - fetching a URL
+     * the user, not an admin-configured API, supplies is a real SSRF surface
+     * (see UrlSafetyChecker), so an admin must opt in explicitly.
+     */
+    private function directUrlEnabled(): bool
+    {
+        return $this->blueprint->dbGet('modpackinstaller', 'config:direct_url_enabled', '0') !== '0';
     }
 }

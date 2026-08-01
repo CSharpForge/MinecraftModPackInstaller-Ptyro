@@ -142,6 +142,7 @@ class InstallModpackJob implements ShouldQueue
                 $manifest->overridesFolders,
             );
             $fileErrors += $this->installOverrides($fileRepository, $backupService, $job, $overridesDirs);
+            $fileErrors += $this->installRemoteOverrides($source, $fileRepository, $backupService, $job, $manifest->remoteOverrides);
 
             $job->appendLog('Triggering server reinstall so the egg picks up the new files...');
             try {
@@ -356,6 +357,72 @@ class InstallModpackJob implements ShouldQueue
         }
 
         $job->appendLog(sprintf('Installed %d override file(s).', $count));
+
+        return $errors;
+    }
+
+    /**
+     * Downloads and writes each individually-hosted "remote override" entry
+     * (e.g. FTB's config/script files, which arrive as their own URL rather
+     * than as a file already sitting in an extracted overrides/ folder).
+     * Mirrors installMods()'s download-then-write loop, but writes to each
+     * entry's own destinationPath as TYPE_OVERRIDE (idempotently reapplied,
+     * never diffed/removed like mods are) instead of a hardcoded mods/ path.
+     *
+     * @param ResolvedModEntry[] $remoteOverrides
+     * @return int number of per-file failures
+     */
+    private function installRemoteOverrides(
+        ModpackSource $source,
+        DaemonFileRepository $fileRepository,
+        FileBackupService $backupService,
+        ModpackInstallJobModel $job,
+        array $remoteOverrides,
+    ): int {
+        if (empty($remoteOverrides)) {
+            return 0;
+        }
+
+        $errors = 0;
+        $count = 0;
+
+        foreach ($remoteOverrides as $entry) {
+            $downloadUrl = $entry->downloadUrl;
+            $relativePath = $entry->destinationPath;
+
+            if (!$downloadUrl || !$relativePath) {
+                $job->appendLog(sprintf('Skipping %s: no direct download URL available.', $entry->displayName));
+                continue;
+            }
+
+            $tmpPath = sys_get_temp_dir() . '/mpi-override-' . $job->id . '-' . ($entry->sourceFileId ?? uniqid()) . '.tmp';
+
+            try {
+                $source->download($downloadUrl, $tmpPath);
+                $content = file_get_contents($tmpPath);
+
+                if ($content === false) {
+                    throw new \RuntimeException('Downloaded file could not be read from disk.');
+                }
+
+                $written = $backupService->snapshotAndWrite($fileRepository, $job, $relativePath, ModpackInstallJobFile::TYPE_OVERRIDE, $content);
+
+                if (!$written) {
+                    $errors++;
+                    $job->appendLog(sprintf('Skipping %s: could not safely determine what was already there.', $relativePath));
+                    continue;
+                }
+
+                $count++;
+            } catch (Throwable $exception) {
+                $errors++;
+                $job->appendLog(sprintf('Failed to install %s: %s', $relativePath, $exception->getMessage()));
+            } finally {
+                @unlink($tmpPath);
+            }
+        }
+
+        $job->appendLog(sprintf('Installed %d remote override file(s).', $count));
 
         return $errors;
     }

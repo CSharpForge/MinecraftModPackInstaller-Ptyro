@@ -12,13 +12,9 @@ import InstallStatus, { InstallJobStatus } from '../elements/InstallStatus';
 import ModExclusionList from '../elements/ModExclusionList';
 import InstallHistory, { HistoryJob } from '../elements/InstallHistory';
 import useJobPoll from '../hooks/useJobPoll';
+import { SOURCES, MODPACK_SOURCES } from '../util/sources';
 
 const ACTIVE_STATUSES = ['pending', 'downloading', 'installing'];
-
-const sourceLabel: Record<ModpackSource, string> = {
-    curseforge: 'CurseForge',
-    modrinth: 'Modrinth',
-};
 
 export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
@@ -38,6 +34,9 @@ export default () => {
     const [selectedPack, setSelectedPack] = useState<Modpack | null>(null);
     const [files, setFiles] = useState<ModpackFile[]>([]);
     const [filesLoading, setFilesLoading] = useState(false);
+
+    const [directUrlInput, setDirectUrlInput] = useState('');
+    const [directUrlNameInput, setDirectUrlNameInput] = useState('');
 
     const [previewTarget, setPreviewTarget] = useState<{ pack: Modpack; file: ModpackFile } | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -78,6 +77,8 @@ export default () => {
         setSelectedPack(null);
         setSourceUnavailable(false);
         setSearchUnavailable(false);
+        setDirectUrlInput('');
+        setDirectUrlNameInput('');
         clearFlashes('modpacks');
     };
 
@@ -87,9 +88,7 @@ export default () => {
         setSearching(true);
         setSelectedPack(null);
 
-        const endpoint = source === 'modrinth' ? `${base}/modrinth/search` : `${base}/search`;
-
-        http.get(endpoint, { params: { query } })
+        http.get(SOURCES[source].searchEndpoint!(base), { params: { query } })
             .then(({ data }) => {
                 setApiKeyMissing(false);
                 setSearchUnavailable(false);
@@ -104,7 +103,7 @@ export default () => {
                 const reason = error?.response?.data?.error;
                 if (error?.response?.status === 409 && reason === 'no_api_key') {
                     setApiKeyMissing(true);
-                } else if (error?.response?.status === 409 && reason === 'modrinth_disabled') {
+                } else if (error?.response?.status === 409 && reason === SOURCES[source].disabledReasonKey) {
                     setSourceUnavailable(true);
                 } else if (error?.response?.status === 502 && source === 'curseforge') {
                     // Some CurseForge keys are scoped without /mods/search access,
@@ -122,11 +121,7 @@ export default () => {
         setFilesLoading(true);
         clearFlashes('modpacks');
 
-        const endpoint = pack.source === 'modrinth'
-            ? `${base}/modrinth/projects/${pack.id}/versions`
-            : `${base}/mods/${pack.id}/files`;
-
-        http.get(endpoint)
+        http.get(SOURCES[pack.source].versionsEndpoint!(base, pack.id))
             .then(({ data }) => setFiles((data.data ?? []).map((file: Omit<ModpackFile, 'id'> & { id: string | number }) => ({
                 ...file,
                 id: String(file.id),
@@ -139,19 +134,14 @@ export default () => {
         e?.preventDefault();
         const idOrSlug = projectIdInput.trim();
         if (!idOrSlug) {
-            addError({
-                key: 'modpacks',
-                message: source === 'modrinth' ? 'Enter a Modrinth project ID or slug.' : 'Enter a numeric CurseForge project ID.',
-            });
+            addError({ key: 'modpacks', message: `Enter a ${SOURCES[source].label} project ID.` });
             return;
         }
 
         clearFlashes('modpacks');
         setLookingUp(true);
 
-        const endpoint = source === 'modrinth' ? `${base}/modrinth/projects/${idOrSlug}` : `${base}/mods/${idOrSlug}`;
-
-        http.get(endpoint)
+        http.get(SOURCES[source].lookupEndpoint!(base, idOrSlug))
             .then(({ data }) => {
                 setApiKeyMissing(false);
                 selectPack({ ...data.data, id: String(data.data.id), source });
@@ -160,10 +150,10 @@ export default () => {
                 const reason = error?.response?.data?.error;
                 if (error?.response?.status === 409 && reason === 'no_api_key') {
                     setApiKeyMissing(true);
-                } else if (error?.response?.status === 409 && reason === 'modrinth_disabled') {
+                } else if (error?.response?.status === 409 && reason === SOURCES[source].disabledReasonKey) {
                     setSourceUnavailable(true);
                 } else {
-                    addError({ key: 'modpacks', message: `Could not find a ${sourceLabel[source]} project with that ID.` });
+                    addError({ key: 'modpacks', message: `Could not find a ${SOURCES[source].label} project with that ID.` });
                 }
             })
             .then(() => setLookingUp(false));
@@ -190,6 +180,43 @@ export default () => {
             .then(({ data }) => setPreviewUrl(`${base}/servers/${uuid}/install/${data.id}`))
             .catch((error) => {
                 addError({ key: 'modpacks', message: httpErrorToHuman(error) });
+                setPreviewTarget(null);
+            });
+    };
+
+    // Direct URL has no search/lookup/version-list step - there's only ever
+    // one file, so pasting a URL goes straight to the same preview hand-off
+    // every other source reaches after picking a version.
+    const startDirectUrlPreview = (e?: React.FormEvent) => {
+        e?.preventDefault();
+        const url = directUrlInput.trim();
+        if (!url) {
+            addError({ key: 'modpacks', message: 'Paste a direct URL to a modpack zip.' });
+            return;
+        }
+
+        clearFlashes('modpacks');
+        const name = directUrlNameInput.trim() || url;
+        const pack: Modpack = { id: url, source: 'direct_url', name, summary: '', downloadCount: 0 };
+        const file: ModpackFile = { id: 'direct', fileName: '', displayName: name, gameVersions: [], releaseType: 1 };
+
+        setPreviewTarget({ pack, file });
+
+        http.post(`${base}/servers/${uuid}/install/preview`, {
+            source: 'direct_url',
+            mod_id: url,
+            file_id: 'direct',
+            modpack_name: name,
+            file_name: null,
+        })
+            .then(({ data }) => setPreviewUrl(`${base}/servers/${uuid}/install/${data.id}`))
+            .catch((error) => {
+                const reason = error?.response?.data?.error;
+                if (error?.response?.status === 409 && reason === 'direct_url_disabled') {
+                    setSourceUnavailable(true);
+                } else {
+                    addError({ key: 'modpacks', message: httpErrorToHuman(error) });
+                }
                 setPreviewTarget(null);
             });
     };
@@ -279,7 +306,7 @@ export default () => {
             >
                 {!selectedPack && !previewTarget && (
                     <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}>
-                        {(['curseforge', 'modrinth'] as ModpackSource[]).map((option) => (
+                        {MODPACK_SOURCES.map((option) => (
                             <button
                                 key={option}
                                 onClick={() => changeSource(option)}
@@ -292,7 +319,7 @@ export default () => {
                                     cursor: 'pointer',
                                 }}
                             >
-                                {sourceLabel[option]}
+                                {SOURCES[option].label}
                             </button>
                         ))}
                     </div>
@@ -305,8 +332,8 @@ export default () => {
                     </p>
                 ) : sourceUnavailable ? (
                     <p style={{ color: '#9aa1b1' }}>
-                        Modrinth is currently disabled. Ask an administrator to enable it in the panel&apos;s admin &rarr; Extensions
-                        &rarr; Modpack Installer settings.
+                        {SOURCES[source].label} is currently disabled. Ask an administrator to enable it in the panel&apos;s admin &rarr;
+                        Extensions &rarr; Modpack Installer settings.
                     </p>
                 ) : previewTarget ? (
                     previewJob && previewJob.status === 'completed' && previewJob.preview_result ? (
@@ -339,13 +366,34 @@ export default () => {
                         onInstall={startPreview}
                         onBack={() => setSelectedPack(null)}
                     />
+                ) : SOURCES[source].kind === 'url' ? (
+                    <form onSubmit={startDirectUrlPreview} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem', maxWidth: '32rem' }}>
+                        <input
+                            value={directUrlInput}
+                            onChange={(e) => setDirectUrlInput(e.target.value)}
+                            placeholder={SOURCES.direct_url.urlPlaceholder}
+                            style={{ padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #2a2e3f', background: '#101322', color: '#fff' }}
+                        />
+                        <input
+                            value={directUrlNameInput}
+                            onChange={(e) => setDirectUrlNameInput(e.target.value)}
+                            placeholder="Optional display name"
+                            style={{ padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #2a2e3f', background: '#101322', color: '#fff' }}
+                        />
+                        <button
+                            type="submit"
+                            style={{ background: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', padding: '0.5rem 1rem', cursor: 'pointer', alignSelf: 'flex-start' }}
+                        >
+                            Preview install
+                        </button>
+                    </form>
                 ) : (
                     <>
                         <form onSubmit={search} style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
                             <input
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
-                                placeholder={`Search ${sourceLabel[source]} modpacks...`}
+                                placeholder={`Search ${SOURCES[source].label} modpacks...`}
                                 style={{ flex: 1, padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #2a2e3f', background: '#101322', color: '#fff' }}
                             />
                             <button
@@ -366,11 +414,7 @@ export default () => {
                             <input
                                 value={projectIdInput}
                                 onChange={(e) => setProjectIdInput(e.target.value)}
-                                placeholder={
-                                    source === 'modrinth'
-                                        ? "...or paste a Modrinth project ID/slug (see the pack's modrinth.com URL)"
-                                        : "...or paste a CurseForge project ID (see 'About Project' on the pack's curseforge.com page)"
-                                }
+                                placeholder={SOURCES[source].idLookupPlaceholder}
                                 style={{ flex: 1, padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #2a2e3f', background: '#101322', color: '#fff' }}
                             />
                             <button
