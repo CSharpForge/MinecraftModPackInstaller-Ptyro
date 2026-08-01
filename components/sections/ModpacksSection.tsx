@@ -85,6 +85,12 @@ export default () => {
     const search = (e?: React.FormEvent) => {
         e?.preventDefault();
         clearFlashes('modpacks');
+
+        if (SOURCES[source].requiresQuery && !query.trim()) {
+            addError({ key: 'modpacks', message: `${SOURCES[source].label} doesn't support browsing without a search term - type something to search for.` });
+            return;
+        }
+
         setSearching(true);
         setSelectedPack(null);
 

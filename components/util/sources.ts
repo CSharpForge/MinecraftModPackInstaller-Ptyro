@@ -24,6 +24,13 @@ export interface SourceConfig {
     idLookupPlaceholder?: string;
     /** Placeholder for the "paste a URL" input - only meaningful for 'url' sources. */
     urlPlaceholder?: string;
+    /**
+     * True if a blank search box silently returns zero results rather than a
+     * default/popular list (FTB's API has no "browse all" behavior, unlike
+     * CurseForge/Modrinth) - the search UI should refuse to submit rather
+     * than let this look like a broken search.
+     */
+    requiresQuery?: boolean;
 }
 
 export const SOURCES: Record<ModpackSource, SourceConfig> = {
@@ -58,6 +65,7 @@ export const SOURCES: Record<ModpackSource, SourceConfig> = {
         lookupEndpoint: (base, id) => `${base}/ftb/projects/${id}`,
         versionsEndpoint: (base, id) => `${base}/ftb/projects/${id}/versions`,
         idLookupPlaceholder: "...or paste an FTB pack ID (see the pack's feed-the-beast.com URL)",
+        requiresQuery: true,
     },
     direct_url: {
         label: 'Direct URL',
