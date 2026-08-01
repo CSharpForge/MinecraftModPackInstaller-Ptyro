@@ -73,8 +73,8 @@ export default ({ pack, files, loading, disabled, onInstall, onBack, onFetchChan
                             <th style={{ padding: '0.5rem 0' }}>File</th>
                             <th>MC Version(s)</th>
                             <th>Type</th>
-                            <th />
-                            <th />
+                            <th aria-label="Changelog" />
+                            <th aria-label="Install" />
                         </tr>
                     </thead>
                     <tbody>
@@ -91,6 +91,7 @@ export default ({ pack, files, loading, disabled, onInstall, onBack, onFetchChan
                                         <td>
                                             <button
                                                 onClick={() => toggleChangelog(file)}
+                                                aria-expanded={isExpanded}
                                                 style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', fontSize: '0.8rem', padding: 0 }}
                                             >
                                                 {isExpanded ? 'Hide changelog' : 'Changelog'}

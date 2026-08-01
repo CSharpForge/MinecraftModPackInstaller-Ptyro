@@ -482,12 +482,14 @@ export default () => {
                             value={directUrlInput}
                             onChange={(e) => setDirectUrlInput(e.target.value)}
                             placeholder={SOURCES.direct_url.urlPlaceholder}
+                            aria-label={SOURCES.direct_url.urlPlaceholder}
                             style={{ padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #2a2e3f', background: '#101322', color: '#fff' }}
                         />
                         <input
                             value={directUrlNameInput}
                             onChange={(e) => setDirectUrlNameInput(e.target.value)}
                             placeholder="Optional display name"
+                            aria-label="Optional display name"
                             style={{ padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #2a2e3f', background: '#101322', color: '#fff' }}
                         />
                         <button
@@ -513,6 +515,7 @@ export default () => {
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
                                 placeholder={`Search ${SOURCES[source].label} modpacks...`}
+                                aria-label={`Search ${SOURCES[source].label} modpacks`}
                                 style={{ flex: 1, padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #2a2e3f', background: '#101322', color: '#fff' }}
                             />
                             <button
@@ -542,6 +545,7 @@ export default () => {
                                 value={projectIdInput}
                                 onChange={(e) => setProjectIdInput(e.target.value)}
                                 placeholder={SOURCES[source].idLookupPlaceholder}
+                                aria-label={SOURCES[source].idLookupPlaceholder}
                                 style={{ flex: 1, padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #2a2e3f', background: '#101322', color: '#fff' }}
                             />
                             <button

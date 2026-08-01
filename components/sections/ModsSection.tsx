@@ -401,12 +401,14 @@ export default () => {
                             value={directUrlInput}
                             onChange={(e) => setDirectUrlInput(e.target.value)}
                             placeholder="Paste a direct URL to a mod .jar file"
+                            aria-label="Paste a direct URL to a mod .jar file"
                             style={{ padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #2a2e3f', background: '#101322', color: '#fff' }}
                         />
                         <input
                             value={directUrlNameInput}
                             onChange={(e) => setDirectUrlNameInput(e.target.value)}
                             placeholder="Optional display name"
+                            aria-label="Optional display name"
                             style={{ padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #2a2e3f', background: '#101322', color: '#fff' }}
                         />
                         <button
@@ -432,6 +434,7 @@ export default () => {
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
                                 placeholder={`Search ${SOURCES[source].label} mods...`}
+                                aria-label={`Search ${SOURCES[source].label} mods`}
                                 style={{ flex: 1, padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #2a2e3f', background: '#101322', color: '#fff' }}
                             />
                             <button
