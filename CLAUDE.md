@@ -52,7 +52,7 @@ Deploy loop:
 
 After every change (on top of the commit/push in "Git workflow" above), also run the deploy loop above against the dev panel automatically — don't wait to be asked, and don't treat it as optional just because a change looks PHP- or frontend-only.
 
-Requires SSH access to `192.168.0.250` from wherever Claude Code is running. As of 2026-08-01 this is **not configured** in the sandboxed dev environment used for this repo (no matching `Host` entry in `~/.ssh/config`, no known key/password for that panel — only unrelated keys for `agile_k3s`/`homelab-200` exist there). If a deploy is due but SSH access isn't available, say so explicitly and ask how to authenticate rather than silently skipping the deploy or reporting the change as fully done.
+SSH access is configured as of 2026-08-01: `ssh modpackinstaller-panel` (a `Host` alias in `~/.ssh/config`) connects as user `pt` on `192.168.0.250` using a dedicated key (`~/.ssh/id_ed25519_modpackinstaller_deploy`, not shared with any other host). `pt` also has a narrowly-scoped passwordless-sudo grant, `/etc/sudoers.d/modpackinstaller-deploy` (`pt ALL=(ALL) NOPASSWD: /usr/local/bin/blueprint`) — only that one binary, not general sudo — which is what lets step 2 of the deploy loop (`sudo blueprint -build`) run non-interactively. If a fresh environment doesn't have this key/config (e.g. a new sandbox), say so explicitly and ask how to authenticate rather than silently skipping the deploy or reporting the change as fully done — don't try to recreate this setup by guessing at credentials.
 
 ## Known gotchas (already hit, already fixed — don't re-debug these)
 
