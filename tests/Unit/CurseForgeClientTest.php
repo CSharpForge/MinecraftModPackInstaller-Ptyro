@@ -1,0 +1,113 @@
+<?php
+
+namespace Tests\Unit;
+
+use PHPUnit\Framework\TestCase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\CurseForgeClient;
+
+class CurseForgeClientTest extends HttpFacadeTestCase
+{
+    public function test_has_api_key_is_false_for_null_or_blank_key(): void
+    {
+        $this->assertFalse((new CurseForgeClient(null))->hasApiKey());
+        $this->assertFalse((new CurseForgeClient(''))->hasApiKey());
+    }
+
+    public function test_has_api_key_is_true_for_a_real_key(): void
+    {
+        $this->assertTrue((new CurseForgeClient('some-key'))->hasApiKey());
+    }
+
+    public function test_search_modpacks_sends_the_api_key_header_and_scopes_to_minecraft_modpacks(): void
+    {
+        Http::fake(['*' => Http::response(['data' => []], 200)]);
+
+        (new CurseForgeClient('secret-key'))->searchModpacks('all the mods');
+
+        Http::assertSent(function (Request $request) {
+            return $request->url() === 'https://api.curseforge.com/v1/mods/search'
+                . '?gameId=432&classId=4471&searchFilter=all+the+mods&sortField=2&sortOrder=desc&index=0&pageSize=20'
+                && $request->header('x-api-key')[0] === 'secret-key';
+        });
+    }
+
+    public function test_search_modpacks_omits_search_filter_when_blank(): void
+    {
+        Http::fake(['*' => Http::response(['data' => []], 200)]);
+
+        (new CurseForgeClient('secret-key'))->searchModpacks('');
+
+        Http::assertSent(fn (Request $request) => !str_contains($request->url(), 'searchFilter'));
+    }
+
+    public function test_search_modpacks_caps_page_size_at_fifty(): void
+    {
+        Http::fake(['*' => Http::response(['data' => []], 200)]);
+
+        (new CurseForgeClient('secret-key'))->searchModpacks('x', 0, 500);
+
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'pageSize=50'));
+    }
+
+    public function test_get_mod_files_hits_the_expected_endpoint(): void
+    {
+        Http::fake(['*' => Http::response(['data' => [['id' => 1]]], 200)]);
+
+        $result = (new CurseForgeClient('secret-key'))->getModFiles(285109);
+
+        $this->assertSame([['id' => 1]], $result['data']);
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), '/mods/285109/files'));
+    }
+
+    public function test_get_file_returns_just_the_data_payload(): void
+    {
+        Http::fake(['*' => Http::response(['data' => ['id' => 4612979, 'downloadUrl' => 'https://example.test/f.zip']], 200)]);
+
+        $file = (new CurseForgeClient('secret-key'))->getFile(285109, 4612979);
+
+        $this->assertSame('https://example.test/f.zip', $file['downloadUrl']);
+    }
+
+    public function test_get_mod_returns_just_the_data_payload(): void
+    {
+        Http::fake(['*' => Http::response(['data' => ['id' => 285109, 'name' => 'RLCraft']], 200)]);
+
+        $mod = (new CurseForgeClient('secret-key'))->getMod(285109);
+
+        $this->assertSame('RLCraft', $mod['name']);
+    }
+
+    public function test_get_files_posts_the_requested_file_ids(): void
+    {
+        Http::fake(['*' => Http::response(['data' => [['id' => 1001], ['id' => 1002]]], 200)]);
+
+        $result = (new CurseForgeClient('secret-key'))->getFiles([1001, 1002]);
+
+        $this->assertCount(2, $result);
+        Http::assertSent(function (Request $request) {
+            return $request->url() === 'https://api.curseforge.com/v1/mods/files'
+                && $request['fileIds'] === [1001, 1002];
+        });
+    }
+
+    public function test_get_files_returns_early_without_a_request_when_given_no_ids(): void
+    {
+        Http::fake();
+
+        $result = (new CurseForgeClient('secret-key'))->getFiles([]);
+
+        $this->assertSame([], $result);
+        Http::assertNothingSent();
+    }
+
+    public function test_a_rejected_response_throws(): void
+    {
+        Http::fake(['*' => Http::response('Forbidden: API Key missing or invalid', 403)]);
+
+        $this->expectException(\Illuminate\Http\Client\RequestException::class);
+
+        (new CurseForgeClient('bad-key'))->searchModpacks();
+    }
+}

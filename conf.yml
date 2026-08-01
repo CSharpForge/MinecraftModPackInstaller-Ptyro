@@ -1,0 +1,37 @@
+info:
+  name: "Modpack Installer"
+  identifier: "modpackinstaller"
+  description: "One-click CurseForge modpack installer for Pterodactyl"
+  flags: ""
+  version: "0.1.0"
+  target: "beta-2026-06"
+  author: "ptyro"
+  icon: ""
+  website: ""
+
+admin:
+  view: "admin/view.blade.php"
+  controller: "admin/controller.php"
+  css: ""
+  wrapper: ""
+
+dashboard:
+  css: ""
+  wrapper: ""
+  components: "components"
+
+data:
+  directory: ""
+  public: ""
+  console: ""
+
+requests:
+  views: ""
+  app: "app"
+  routers:
+    application: ""
+    client: "routers/client.php"
+    web: ""
+
+database:
+  migrations: "database/migrations"

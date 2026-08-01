@@ -1,0 +1,67 @@
+<?php
+
+namespace Pterodactyl\Http\Controllers\Admin\Extensions\modpackinstaller;
+
+use Illuminate\View\View;
+use Illuminate\View\Factory as ViewFactory;
+use Pterodactyl\Http\Controllers\Controller;
+use Pterodactyl\Http\Requests\Admin\AdminFormRequest;
+use Illuminate\Http\RedirectResponse;
+
+use Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Admin\BlueprintAdminLibrary as BlueprintExtensionLibrary;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallJob;
+
+class modpackinstallerExtensionController extends Controller
+{
+    public function __construct(
+        private ViewFactory $view,
+        private BlueprintExtensionLibrary $blueprint,
+    ) {
+    }
+
+    public function index(): View
+    {
+        $apiKey = $this->blueprint->dbGet('modpackinstaller', 'config:curseforge_api_key', '');
+
+        $jobs = ModpackInstallJob::query()
+            ->with('server:id,uuidShort,name')
+            ->latest('id')
+            ->limit(25)
+            ->get();
+
+        return $this->view->make('admin.extensions.modpackinstaller.index', [
+            'apiKey' => $apiKey,
+            'jobs' => $jobs,
+            'root' => '/admin/extensions/modpackinstaller',
+            'blueprint' => $this->blueprint,
+        ]);
+    }
+
+    /**
+     * @throws \Pterodactyl\Exceptions\Model\DataValidationException
+     * @throws \Pterodactyl\Exceptions\Repository\RecordNotFoundException
+     */
+    public function update(modpackinstallerSettingsFormRequest $request): RedirectResponse
+    {
+        $this->blueprint->dbSet('modpackinstaller', 'config:curseforge_api_key', trim((string) $request->input('curseforge_api_key')));
+
+        return redirect()->route('admin.extensions.modpackinstaller.index');
+    }
+}
+
+class modpackinstallerSettingsFormRequest extends AdminFormRequest
+{
+    public function rules(): array
+    {
+        return [
+            'curseforge_api_key' => 'nullable|string|max:191',
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'curseforge_api_key' => 'CurseForge API key',
+        ];
+    }
+}
