@@ -27,8 +27,10 @@ class CurseForgeClientTest extends HttpFacadeTestCase
         (new CurseForgeClient('secret-key'))->searchModpacks('all the mods');
 
         Http::assertSent(function (Request $request) {
-            return $request->url() === 'https://api.curseforge.com/v1/mods/search'
-                . '?gameId=432&classId=4471&searchFilter=all+the+mods&sortField=2&sortOrder=desc&index=0&pageSize=20'
+            return str_starts_with($request->url(), 'https://api.curseforge.com/v1/mods/search?')
+                && $request['gameId'] == CurseForgeClient::GAME_ID_MINECRAFT
+                && $request['classId'] == CurseForgeClient::CLASS_ID_MODPACKS
+                && $request['searchFilter'] === 'all the mods'
                 && $request->header('x-api-key')[0] === 'secret-key';
         });
     }

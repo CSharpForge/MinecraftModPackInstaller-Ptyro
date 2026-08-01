@@ -3,7 +3,8 @@
     "description": "CurseForge modpack installer Blueprint extension for Pterodactyl. This composer.json exists only to run this repo's standalone unit tests - it is not used by Blueprint when the extension is installed into a panel.",
     "require-dev": {
         "phpunit/phpunit": "^10.5",
-        "illuminate/http": "^11.0"
+        "illuminate/http": "^11.0",
+        "illuminate/container": "^11.0"
     },
     "autoload": {
         "psr-4": {
