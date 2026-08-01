@@ -16,12 +16,14 @@ use Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Client\BlueprintCl
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallJob as ModpackInstallJobModel;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallJobFile;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallState;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\CurseForgeClient;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\FileBackupService;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ModpackSourceFactory;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ServerEggInspector;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\Contracts\ModpackSource;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\EggCompatibilityChecker;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ModFileSetDiffer;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ModpackManifest;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ResolvedModEntry;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\TempDirectory;
 
 class InstallModpackJob implements ShouldQueue
 {
@@ -45,7 +47,7 @@ class InstallModpackJob implements ShouldQueue
         $job = ModpackInstallJobModel::query()->findOrFail($this->jobId);
         $server = $job->server;
 
-        $client = new CurseForgeClient($blueprint->dbGet('modpackinstaller', 'config:curseforge_api_key'));
+        $source = ModpackSourceFactory::make($job->source ?: ModpackSourceFactory::default(), $blueprint);
         $workdir = storage_path('app/modpackinstaller/job-' . $job->id);
 
         $backupMaxMb = (int) $blueprint->dbGet('modpackinstaller', 'config:backup_max_file_size_mb', self::DEFAULT_BACKUP_MAX_FILE_SIZE_MB);
@@ -60,23 +62,26 @@ class InstallModpackJob implements ShouldQueue
             @mkdir($workdir, 0755, true);
 
             $job->update(['status' => ModpackInstallJobModel::STATUS_DOWNLOADING]);
-            $job->appendLog('Resolving modpack file from CurseForge...');
+            $job->appendLog('Resolving modpack file...');
 
-            $file = $client->getFile($job->curseforge_mod_id, $job->curseforge_file_id);
-            $downloadUrl = $file['downloadUrl'] ?? null;
+            $resolvedZip = $source->resolveModpackZip([
+                'project_id' => $job->source_project_id,
+                'file_id' => $job->source_file_id,
+            ]);
+            $downloadUrl = $resolvedZip['downloadUrl'] ?? null;
 
             if (!$downloadUrl) {
-                throw new \RuntimeException('CurseForge did not provide a download URL for this file. It may be blocked from third-party downloads by the author.');
+                throw new \RuntimeException('Could not resolve a download URL for this file. It may be blocked from third-party downloads by the author.');
             }
 
             $job->update([
-                'modpack_name' => $job->modpack_name ?: ($file['displayName'] ?? null),
-                'file_name' => $file['fileName'] ?? null,
+                'modpack_name' => $job->modpack_name ?: ($resolvedZip['name'] ?? null),
+                'file_name' => $resolvedZip['fileName'] ?? null,
             ]);
 
             $zipPath = $workdir . '/modpack.zip';
-            $job->appendLog('Downloading ' . ($file['fileName'] ?? 'modpack') . '...');
-            $client->download($downloadUrl, $zipPath);
+            $job->appendLog('Downloading ' . ($resolvedZip['fileName'] ?? 'modpack') . '...');
+            $source->download($downloadUrl, $zipPath);
 
             $extractDir = $workdir . '/extracted';
             @mkdir($extractDir, 0755, true);
@@ -88,16 +93,12 @@ class InstallModpackJob implements ShouldQueue
             $zip->extractTo($extractDir);
             $zip->close();
 
-            $manifestPath = $extractDir . '/manifest.json';
-            if (!is_file($manifestPath)) {
-                throw new \RuntimeException('This file does not contain a valid CurseForge modpack manifest.json.');
-            }
-
-            $manifest = ModpackManifest::fromJson(file_get_contents($manifestPath));
+            $manifest = $source->parseManifest($extractDir);
+            $modLoader = $manifest->loaderDisplayString();
 
             $eggInfo = (new ServerEggInspector())->describe($server);
             $compatibility = EggCompatibilityChecker::check(
-                $manifest->modLoader,
+                $modLoader,
                 $manifest->minecraftVersion,
                 $eggInfo['eggName'],
                 $eggInfo['dockerImage'],
@@ -106,13 +107,13 @@ class InstallModpackJob implements ShouldQueue
 
             $job->update([
                 'minecraft_version' => $manifest->minecraftVersion,
-                'mod_loader' => $manifest->modLoader,
+                'mod_loader' => $modLoader,
                 'egg_compatibility' => $compatibility,
             ]);
             $job->appendLog(sprintf(
                 'Modpack targets Minecraft %s / %s.',
                 $manifest->minecraftVersion ?? 'unknown',
-                $manifest->modLoader ?? 'unknown loader'
+                $modLoader ?? 'unknown loader'
             ));
             $job->appendLog(match ($compatibility['result']) {
                 EggCompatibilityChecker::RESULT_MATCH => 'Compatibility check: this modpack looks compatible with your server\'s egg.',
@@ -124,15 +125,18 @@ class InstallModpackJob implements ShouldQueue
             $fileRepository->setServer($server);
 
             $excludedFileIds = $job->excluded_file_ids ?? [];
-            $fileIds = empty($excludedFileIds)
-                ? $manifest->modFileIds
-                : array_values(array_diff($manifest->modFileIds, $excludedFileIds));
+            $mods = empty($excludedFileIds)
+                ? $manifest->mods
+                : array_values(array_filter(
+                    $manifest->mods,
+                    static fn (ResolvedModEntry $entry) => $entry->sourceFileId === null || !in_array((int) $entry->sourceFileId, $excludedFileIds, true),
+                ));
 
             if (!empty($excludedFileIds)) {
-                $job->appendLog(sprintf('Excluding %d mod(s) per your selection.', count(array_intersect($excludedFileIds, $manifest->modFileIds))));
+                $job->appendLog(sprintf('Excluding %d mod(s) per your selection.', count($manifest->mods) - count($mods)));
             }
 
-            $fileErrors += $this->installMods($client, $fileRepository, $backupService, $job, $fileIds);
+            $fileErrors += $this->installMods($source, $fileRepository, $backupService, $job, $mods);
             $fileErrors += $this->installOverrides($fileRepository, $backupService, $job, $extractDir . '/' . $manifest->overridesFolder);
 
             $job->appendLog('Triggering server reinstall so the egg picks up the new files...');
@@ -157,57 +161,56 @@ class InstallModpackJob implements ShouldQueue
             $job->update(['status' => ModpackInstallJobModel::STATUS_FAILED]);
             $job->appendLog('Failed: ' . $exception->getMessage());
         } finally {
-            $this->rrmdir($workdir);
+            TempDirectory::rrmdir($workdir);
         }
     }
 
     /**
-     * Resolve every mod referenced by the manifest via CurseForge's bulk
-     * files endpoint. For an update, first removes any previously-installed
-     * mod jar that's no longer part of the new set (backing it up first, in
-     * case of a later uninstall/rollback), then writes the new set - each
-     * write is itself backed up if it's overwriting something.
+     * Writes every already-resolved mod entry to the server. For an update,
+     * first removes any previously-installed mod jar that's no longer part
+     * of the new set (backing it up first, in case of a later
+     * uninstall/rollback), then writes the new set - each write is itself
+     * backed up if it's overwriting something.
      *
-     * A single mod failing to resolve/download/write is logged and skipped
-     * rather than aborting the whole install; the caller tracks the count.
+     * A single mod failing to download/write is logged and skipped rather
+     * than aborting the whole install; the caller tracks the count.
      *
-     * @param int[] $fileIds
+     * @param ResolvedModEntry[] $mods
      * @return int number of per-mod failures
      */
     private function installMods(
-        CurseForgeClient $client,
+        ModpackSource $source,
         DaemonFileRepository $fileRepository,
         FileBackupService $backupService,
         ModpackInstallJobModel $job,
-        array $fileIds,
+        array $mods,
     ): int {
         $errors = 0;
-        $resolved = $client->getFiles($fileIds);
 
-        $job->appendLog(sprintf('Installing %d mods...', count($resolved)));
+        $job->appendLog(sprintf('Installing %d mods...', count($mods)));
 
         $newPaths = array_values(array_filter(array_map(
-            static fn (array $modFile) => isset($modFile['fileName']) ? 'mods/' . $modFile['fileName'] : null,
-            $resolved,
+            static fn (ResolvedModEntry $entry) => $entry->fileName ? 'mods/' . $entry->fileName : null,
+            $mods,
         )));
 
         if ($job->job_type === ModpackInstallJobModel::TYPE_UPDATE) {
             $errors += $this->removeStaleMods($fileRepository, $backupService, $job, $newPaths);
         }
 
-        foreach ($resolved as $index => $modFile) {
-            $downloadUrl = $modFile['downloadUrl'] ?? null;
-            $fileName = $modFile['fileName'] ?? null;
+        foreach ($mods as $index => $entry) {
+            $downloadUrl = $entry->downloadUrl;
+            $fileName = $entry->fileName;
 
             if (!$downloadUrl || !$fileName) {
-                $job->appendLog(sprintf('Skipping mod %s: no direct download URL available.', $modFile['displayName'] ?? $modFile['id'] ?? 'unknown'));
+                $job->appendLog(sprintf('Skipping mod %s: no direct download URL available.', $entry->displayName));
                 continue;
             }
 
-            $tmpPath = sys_get_temp_dir() . '/mpi-' . $job->id . '-' . $modFile['id'] . '.jar';
+            $tmpPath = sys_get_temp_dir() . '/mpi-' . $job->id . '-' . ($entry->sourceFileId ?? uniqid()) . '.jar';
 
             try {
-                $client->download($downloadUrl, $tmpPath);
+                $source->download($downloadUrl, $tmpPath);
                 $content = file_get_contents($tmpPath);
 
                 if ($content === false) {
@@ -228,7 +231,7 @@ class InstallModpackJob implements ShouldQueue
             }
 
             if (($index + 1) % 10 === 0) {
-                $job->appendLog(sprintf('Processed %d/%d mods...', $index + 1, count($resolved)));
+                $job->appendLog(sprintf('Processed %d/%d mods...', $index + 1, count($mods)));
             }
         }
 
@@ -337,23 +340,5 @@ class InstallModpackJob implements ShouldQueue
         $job->appendLog(sprintf('Installed %d override file(s).', $count));
 
         return $errors;
-    }
-
-    private function rrmdir(string $dir): void
-    {
-        if (!is_dir($dir)) {
-            return;
-        }
-
-        $files = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST
-        );
-
-        foreach ($files as $file) {
-            $file->isDir() ? @rmdir($file->getPathname()) : @unlink($file->getPathname());
-        }
-
-        @rmdir($dir);
     }
 }

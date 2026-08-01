@@ -9,8 +9,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property int $server_id
  * @property int $user_id
- * @property int $curseforge_mod_id
- * @property int $curseforge_file_id
+ * @property int|null $curseforge_mod_id
+ * @property int|null $curseforge_file_id
+ * @property string $source
+ * @property string|null $source_project_id
+ * @property string|null $source_file_id
  * @property string|null $modpack_name
  * @property string|null $file_name
  * @property string|null $minecraft_version
@@ -39,6 +42,8 @@ class ModpackInstallJob extends Model
     public const TYPE_ROLLBACK = 'rollback';
     public const TYPE_PREVIEW = 'preview';
 
+    public const SOURCE_CURSEFORGE = 'curseforge';
+
     /** Job types that touch server files and must be mutually exclusive per server. */
     public const ACTIVE_OPERATION_TYPES = [
         self::TYPE_INSTALL,
@@ -54,6 +59,9 @@ class ModpackInstallJob extends Model
         'user_id',
         'curseforge_mod_id',
         'curseforge_file_id',
+        'source',
+        'source_project_id',
+        'source_file_id',
         'modpack_name',
         'file_name',
         'minecraft_version',

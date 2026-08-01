@@ -12,10 +12,11 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Client\BlueprintClientLibrary as BlueprintExtensionLibrary;
 
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallJob as ModpackInstallJobModel;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\CurseForgeClient;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ModpackSourceFactory;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ServerEggInspector;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\EggCompatibilityChecker;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ModpackManifest;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ResolvedModEntry;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\TempDirectory;
 
 /**
  * Downloads a modpack zip just to read its manifest and resolve the real
@@ -46,65 +47,53 @@ class PreviewModpackJob implements ShouldQueue
         /** @var ModpackInstallJobModel $job */
         $job = ModpackInstallJobModel::query()->findOrFail($this->jobId);
         $server = $job->server;
-        $client = new CurseForgeClient($blueprint->dbGet('modpackinstaller', 'config:curseforge_api_key'));
+        $source = ModpackSourceFactory::make($job->source ?: ModpackSourceFactory::default(), $blueprint);
         $workdir = storage_path('app/modpackinstaller/preview-' . $job->id);
         $zipPath = $workdir . '/modpack.zip';
+        $extractDir = $workdir . '/extracted';
 
         try {
             @mkdir($workdir, 0755, true);
 
             $job->update(['status' => ModpackInstallJobModel::STATUS_DOWNLOADING]);
-            $job->appendLog('Resolving modpack file from CurseForge...');
+            $job->appendLog('Resolving modpack file...');
 
-            $file = $client->getFile($job->curseforge_mod_id, $job->curseforge_file_id);
-            $downloadUrl = $file['downloadUrl'] ?? null;
+            $resolvedZip = $source->resolveModpackZip([
+                'project_id' => $job->source_project_id,
+                'file_id' => $job->source_file_id,
+            ]);
+            $downloadUrl = $resolvedZip['downloadUrl'] ?? null;
 
             if (!$downloadUrl) {
-                throw new \RuntimeException('CurseForge did not provide a download URL for this file.');
+                throw new \RuntimeException('Could not resolve a download URL for this file.');
             }
 
             $job->appendLog('Downloading modpack to inspect its mod list...');
-            $client->download($downloadUrl, $zipPath);
+            $source->download($downloadUrl, $zipPath);
 
+            @mkdir($extractDir, 0755, true);
             $zip = new ZipArchive();
             if ($zip->open($zipPath) !== true) {
                 throw new \RuntimeException('Could not open downloaded modpack archive.');
             }
-
-            $manifestJson = $zip->getFromName('manifest.json');
+            $zip->extractTo($extractDir);
             $zip->close();
 
-            if ($manifestJson === false) {
-                throw new \RuntimeException('This file does not contain a valid CurseForge modpack manifest.json.');
-            }
-
-            $manifest = ModpackManifest::fromJson($manifestJson);
-
             $job->update(['status' => ModpackInstallJobModel::STATUS_INSTALLING]);
-            $job->appendLog(sprintf('Resolving %d mod(s) from CurseForge...', count($manifest->entries)));
+            $manifest = $source->parseManifest($extractDir);
+            $job->appendLog(sprintf('Resolved %d mod(s)...', count($manifest->mods)));
 
-            $resolved = $client->getFiles($manifest->modFileIds);
-            $byFileId = [];
-            foreach ($resolved as $modFile) {
-                if (isset($modFile['id'])) {
-                    $byFileId[(int) $modFile['id']] = $modFile;
-                }
-            }
+            $preview = array_map(static fn (ResolvedModEntry $entry) => [
+                'projectId' => $entry->sourceProjectId !== null ? (int) $entry->sourceProjectId : null,
+                'fileId' => $entry->sourceFileId !== null ? (int) $entry->sourceFileId : null,
+                'fileName' => $entry->fileName,
+                'displayName' => $entry->displayName,
+            ], $manifest->mods);
 
-            $preview = array_map(static function (array $entry) use ($byFileId) {
-                $modFile = $byFileId[$entry['fileId']] ?? null;
-
-                return [
-                    'projectId' => $entry['projectId'],
-                    'fileId' => $entry['fileId'],
-                    'fileName' => $modFile['fileName'] ?? null,
-                    'displayName' => $modFile['displayName'] ?? ('File #' . $entry['fileId']),
-                ];
-            }, $manifest->entries);
-
+            $modLoader = $manifest->loaderDisplayString();
             $eggInfo = (new ServerEggInspector())->describe($server);
             $compatibility = EggCompatibilityChecker::check(
-                $manifest->modLoader,
+                $modLoader,
                 $manifest->minecraftVersion,
                 $eggInfo['eggName'],
                 $eggInfo['dockerImage'],
@@ -113,7 +102,7 @@ class PreviewModpackJob implements ShouldQueue
 
             $job->update([
                 'minecraft_version' => $manifest->minecraftVersion,
-                'mod_loader' => $manifest->modLoader,
+                'mod_loader' => $modLoader,
                 'egg_compatibility' => $compatibility,
                 'preview_result' => $preview,
                 'status' => ModpackInstallJobModel::STATUS_COMPLETED,
@@ -123,8 +112,7 @@ class PreviewModpackJob implements ShouldQueue
             $job->update(['status' => ModpackInstallJobModel::STATUS_FAILED]);
             $job->appendLog('Failed: ' . $exception->getMessage());
         } finally {
-            @unlink($zipPath);
-            @rmdir($workdir);
+            TempDirectory::rrmdir($workdir);
         }
     }
 }
