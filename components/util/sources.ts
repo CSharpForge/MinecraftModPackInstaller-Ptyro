@@ -28,7 +28,10 @@ export interface SourceConfig {
      * True if a blank search box silently returns zero results rather than a
      * default/popular list (FTB's API has no "browse all" behavior, unlike
      * CurseForge/Modrinth) - the search UI should refuse to submit rather
-     * than let this look like a broken search.
+     * than let this look like a broken search. Only meaningful for
+     * `kind: 'search'` sources - never gate a `kind: 'url'` source's
+     * auto-search behavior on this flag, since 'url' sources have no
+     * searchEndpoint to call at all; gate on `kind === 'search'` instead.
      */
     requiresQuery?: boolean;
 }

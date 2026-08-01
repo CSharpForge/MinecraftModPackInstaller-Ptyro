@@ -154,7 +154,7 @@ export default () => {
     // FTB is excluded (requiresQuery) since it has no such "browse all"
     // behavior to piggyback on.
     useEffect(() => {
-        if (!SOURCES['curseforge'].requiresQuery) {
+        if (SOURCES['curseforge'].kind === 'search' && !SOURCES['curseforge'].requiresQuery) {
             search(undefined, 'curseforge');
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -164,13 +164,16 @@ export default () => {
         setSource(next);
         setResults([]);
         setSelectedPack(null);
+        setApiKeyMissing(false);
         setSourceUnavailable(false);
         setSearchUnavailable(false);
         setDirectUrlInput('');
         setDirectUrlNameInput('');
         clearFlashes('modpacks');
 
-        if (!SOURCES[next].requiresQuery) {
+        // 'url' sources (Direct URL) have no searchEndpoint at all - only
+        // auto-search sources that actually support search.
+        if (SOURCES[next].kind === 'search' && !SOURCES[next].requiresQuery) {
             search(undefined, next);
         }
     };

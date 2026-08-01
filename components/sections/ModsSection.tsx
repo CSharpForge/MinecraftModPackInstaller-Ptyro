@@ -71,6 +71,7 @@ export default () => {
         setSource(next);
         setResults([]);
         setSelectedMod(null);
+        setApiKeyMissing(false);
         setSourceUnavailable(false);
         setDirectUrlInput('');
         setDirectUrlNameInput('');
