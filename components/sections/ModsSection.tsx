@@ -11,6 +11,7 @@ import ModpackDetail, { ModpackFile } from '../elements/ModpackDetail';
 import InstalledModsList, { ModSlot } from '../elements/InstalledModsList';
 import ModDependencyConfirm, { ResolvedDependency } from '../elements/ModDependencyConfirm';
 import { SOURCES, MOD_SOURCES } from '../util/sources';
+import { warningColor } from '../util/statusColor';
 
 /** Sources whose file/version metadata includes per-mod dependency info. */
 const DEPENDENCY_RESOLVING_SOURCES: ModpackSource[] = ['curseforge', 'modrinth'];
@@ -66,6 +67,13 @@ export default () => {
 
     useEffect(() => {
         loadSlots();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // A stale error from a previous visit to this tab shouldn't silently
+    // reappear on remount - the flash store lives outside this component.
+    useEffect(() => {
+        clearFlashes('mods');
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -360,12 +368,12 @@ export default () => {
                 )}
 
                 {apiKeyMissing ? (
-                    <p style={{ color: '#9aa1b1' }}>
+                    <p style={{ color: '#9aa1b1', borderLeft: `3px solid ${warningColor}`, paddingLeft: '0.75rem' }}>
                         Modpack installer is not configured yet. Ask an administrator to set a CurseForge API key in the panel&apos;s
                         admin &rarr; Extensions &rarr; Modpack Installer settings.
                     </p>
                 ) : sourceUnavailable ? (
-                    <p style={{ color: '#9aa1b1' }}>
+                    <p style={{ color: '#9aa1b1', borderLeft: `3px solid ${warningColor}`, paddingLeft: '0.75rem' }}>
                         {SOURCES[source].label} is currently disabled. Ask an administrator to enable it in the panel&apos;s admin &rarr;
                         Extensions &rarr; Modpack Installer settings.
                     </p>

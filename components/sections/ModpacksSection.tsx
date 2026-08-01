@@ -14,6 +14,7 @@ import InstallHistory, { HistoryJob } from '../elements/InstallHistory';
 import useJobPoll from '../hooks/useJobPoll';
 import { SOURCES, MODPACK_SOURCES } from '../util/sources';
 import { ACTIVE_STATUSES } from '../util/jobStatus';
+import { warningColor } from '../util/statusColor';
 
 export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
@@ -96,6 +97,13 @@ export default () => {
 
     useEffect(() => {
         loadHistory();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // A stale error from a previous visit to this tab shouldn't silently
+    // reappear on remount - the flash store lives outside this component.
+    useEffect(() => {
+        clearFlashes('modpacks');
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -303,6 +311,15 @@ export default () => {
         setPreviewUrl(null);
     };
 
+    // Route the preview-resolve failure through the same flash mechanism
+    // every other error in this file uses, instead of a bespoke inline message.
+    useEffect(() => {
+        if (previewJob && previewJob.status === 'failed') {
+            addError({ key: 'modpacks', message: "Could not resolve this modpack's mod list." });
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [previewJob?.id, previewJob?.status]);
+
     const confirmInstall = (excludedFileIds: string[]) => {
         if (!previewTarget) return;
         clearFlashes('modpacks');
@@ -410,12 +427,12 @@ export default () => {
                 )}
 
                 {apiKeyMissing ? (
-                    <p style={{ color: '#9aa1b1' }}>
+                    <p style={{ color: '#9aa1b1', borderLeft: `3px solid ${warningColor}`, paddingLeft: '0.75rem' }}>
                         Modpack installer is not configured yet. Ask an administrator to set a CurseForge API key in the panel&apos;s
                         admin &rarr; Extensions &rarr; Modpack Installer settings.
                     </p>
                 ) : sourceUnavailable ? (
-                    <p style={{ color: '#9aa1b1' }}>
+                    <p style={{ color: '#9aa1b1', borderLeft: `3px solid ${warningColor}`, paddingLeft: '0.75rem' }}>
                         {SOURCES[source].label} is currently disabled. Ask an administrator to enable it in the panel&apos;s admin &rarr;
                         Extensions &rarr; Modpack Installer settings.
                     </p>
@@ -430,7 +447,6 @@ export default () => {
                         />
                     ) : previewJob && previewJob.status === 'failed' ? (
                         <div>
-                            <p style={{ color: '#ef4444' }}>Could not resolve this modpack&apos;s mod list.</p>
                             <button
                                 onClick={cancelPreview}
                                 style={{ background: '#374151', color: '#fff', border: 'none', borderRadius: '4px', padding: '0.5rem 1rem', cursor: 'pointer' }}
@@ -439,7 +455,15 @@ export default () => {
                             </button>
                         </div>
                     ) : (
-                        <Spinner centered />
+                        <div>
+                            <Spinner centered />
+                            <button
+                                onClick={cancelPreview}
+                                style={{ background: 'none', border: 'none', color: '#9aa1b1', cursor: 'pointer', padding: 0, marginTop: '0.5rem' }}
+                            >
+                                Cancel
+                            </button>
+                        </div>
                     )
                 ) : selectedPack ? (
                     <ModpackDetail
