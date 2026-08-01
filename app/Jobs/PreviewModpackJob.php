@@ -13,6 +13,8 @@ use Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Client\BlueprintCl
 
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallJob as ModpackInstallJobModel;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\CurseForgeClient;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ServerEggInspector;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\EggCompatibilityChecker;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ModpackManifest;
 
 /**
@@ -43,6 +45,7 @@ class PreviewModpackJob implements ShouldQueue
     {
         /** @var ModpackInstallJobModel $job */
         $job = ModpackInstallJobModel::query()->findOrFail($this->jobId);
+        $server = $job->server;
         $client = new CurseForgeClient($blueprint->dbGet('modpackinstaller', 'config:curseforge_api_key'));
         $workdir = storage_path('app/modpackinstaller/preview-' . $job->id);
         $zipPath = $workdir . '/modpack.zip';
@@ -99,9 +102,19 @@ class PreviewModpackJob implements ShouldQueue
                 ];
             }, $manifest->entries);
 
+            $eggInfo = (new ServerEggInspector())->describe($server);
+            $compatibility = EggCompatibilityChecker::check(
+                $manifest->modLoader,
+                $manifest->minecraftVersion,
+                $eggInfo['eggName'],
+                $eggInfo['dockerImage'],
+                $eggInfo['startupCommand'],
+            );
+
             $job->update([
                 'minecraft_version' => $manifest->minecraftVersion,
                 'mod_loader' => $manifest->modLoader,
+                'egg_compatibility' => $compatibility,
                 'preview_result' => $preview,
                 'status' => ModpackInstallJobModel::STATUS_COMPLETED,
             ]);

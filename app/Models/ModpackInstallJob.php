@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $file_name
  * @property string|null $minecraft_version
  * @property string|null $mod_loader
+ * @property array|null $egg_compatibility
  * @property string $status
  * @property string $job_type
  * @property int|null $previous_job_id
@@ -57,6 +58,7 @@ class ModpackInstallJob extends Model
         'file_name',
         'minecraft_version',
         'mod_loader',
+        'egg_compatibility',
         'status',
         'job_type',
         'previous_job_id',
@@ -72,6 +74,7 @@ class ModpackInstallJob extends Model
         'target_job_id' => 'integer',
         'excluded_file_ids' => 'array',
         'preview_result' => 'array',
+        'egg_compatibility' => 'array',
         'has_file_errors' => 'boolean',
     ];
 

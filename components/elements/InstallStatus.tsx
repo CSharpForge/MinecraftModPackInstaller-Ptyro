@@ -1,5 +1,6 @@
 import React from 'react';
 import { statusColor, jobTypeLabel } from '../util/statusColor';
+import { EggCompatibility, compatibilityColor, compatibilityLabel } from '../util/eggCompatibility';
 import { PreviewModEntry } from './ModExclusionList';
 
 export interface InstallJobStatus {
@@ -11,6 +12,7 @@ export interface InstallJobStatus {
     file_name: string | null;
     minecraft_version: string | null;
     mod_loader: string | null;
+    egg_compatibility: EggCompatibility | null;
     has_file_errors: boolean;
     preview_result: PreviewModEntry[] | null;
     log: string | null;
@@ -33,6 +35,11 @@ export default ({ job }: { job: InstallJobStatus }) => (
         {(job.minecraft_version || job.mod_loader) && (
             <p style={{ margin: '0.25rem 0', color: '#9aa1b1', fontSize: '0.85rem' }}>
                 Minecraft {job.minecraft_version ?? '?'} / {job.mod_loader ?? '?'}
+            </p>
+        )}
+        {job.egg_compatibility && (
+            <p style={{ margin: '0.25rem 0', color: compatibilityColor[job.egg_compatibility.result], fontSize: '0.8rem' }}>
+                {compatibilityLabel[job.egg_compatibility.result]}
             </p>
         )}
         {job.log && (

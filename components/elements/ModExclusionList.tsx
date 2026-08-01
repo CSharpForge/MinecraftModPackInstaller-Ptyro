@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { EggCompatibility, compatibilityColor, compatibilityLabel } from '../util/eggCompatibility';
 
 export interface PreviewModEntry {
     projectId: number | null;
@@ -10,12 +11,17 @@ export interface PreviewModEntry {
 interface Props {
     entries: PreviewModEntry[];
     installing: boolean;
+    compatibility: EggCompatibility | null;
     onConfirm: (excludedFileIds: number[]) => void;
     onCancel: () => void;
 }
 
-export default ({ entries, installing, onConfirm, onCancel }: Props) => {
+export default ({ entries, installing, compatibility, onConfirm, onCancel }: Props) => {
     const [excluded, setExcluded] = useState<Set<number>>(new Set());
+    const [acknowledged, setAcknowledged] = useState(false);
+
+    const isMismatch = compatibility?.result === 'mismatch';
+    const canInstall = !installing && (!isMismatch || acknowledged);
 
     const toggle = (fileId: number) => {
         setExcluded((prev) => {
@@ -39,6 +45,33 @@ export default ({ entries, installing, onConfirm, onCancel }: Props) => {
                 Uncheck anything you don&apos;t want installed. {entries.length} mod(s) resolved from this modpack.
             </p>
 
+            {compatibility && (
+                <div
+                    style={{
+                        border: `1px solid ${compatibilityColor[compatibility.result]}`,
+                        borderRadius: '4px',
+                        padding: '0.75rem',
+                        marginBottom: '1rem',
+                    }}
+                >
+                    <p style={{ margin: 0, color: compatibilityColor[compatibility.result], fontWeight: 600 }}>
+                        {compatibility.result === 'match' ? '✓ ' : compatibility.result === 'mismatch' ? '⚠ ' : ''}
+                        {compatibilityLabel[compatibility.result]}
+                    </p>
+                    {compatibility.reasons.map((reason, i) => (
+                        <p key={i} style={{ margin: '0.25rem 0 0', color: '#9aa1b1', fontSize: '0.8rem' }}>
+                            {reason}
+                        </p>
+                    ))}
+                    {isMismatch && (
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem', color: '#fff', cursor: 'pointer' }}>
+                            <input type="checkbox" checked={acknowledged} onChange={(e) => setAcknowledged(e.target.checked)} />
+                            Install anyway
+                        </label>
+                    )}
+                </div>
+            )}
+
             <div style={{ maxHeight: '320px', overflowY: 'auto', border: '1px solid #2a2e3f', borderRadius: '4px', marginBottom: '1rem' }}>
                 {entries.map((entry) => (
                     <label
@@ -60,15 +93,15 @@ export default ({ entries, installing, onConfirm, onCancel }: Props) => {
             </div>
 
             <button
-                disabled={installing}
+                disabled={!canInstall}
                 onClick={() => onConfirm(Array.from(excluded))}
                 style={{
-                    background: installing ? '#2a2e3f' : '#2563eb',
+                    background: canInstall ? '#2563eb' : '#2a2e3f',
                     color: '#fff',
                     border: 'none',
                     borderRadius: '4px',
                     padding: '0.5rem 1rem',
-                    cursor: installing ? 'not-allowed' : 'pointer',
+                    cursor: canInstall ? 'pointer' : 'not-allowed',
                 }}
             >
                 {installing ? 'Installing...' : `Install ${entries.length - excluded.size} mod(s)`}

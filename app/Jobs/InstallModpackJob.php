@@ -18,6 +18,8 @@ use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackIns
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallState;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\CurseForgeClient;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\FileBackupService;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ServerEggInspector;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\EggCompatibilityChecker;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ModFileSetDiffer;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ModpackManifest;
 
@@ -93,15 +95,30 @@ class InstallModpackJob implements ShouldQueue
 
             $manifest = ModpackManifest::fromJson(file_get_contents($manifestPath));
 
+            $eggInfo = (new ServerEggInspector())->describe($server);
+            $compatibility = EggCompatibilityChecker::check(
+                $manifest->modLoader,
+                $manifest->minecraftVersion,
+                $eggInfo['eggName'],
+                $eggInfo['dockerImage'],
+                $eggInfo['startupCommand'],
+            );
+
             $job->update([
                 'minecraft_version' => $manifest->minecraftVersion,
                 'mod_loader' => $manifest->modLoader,
+                'egg_compatibility' => $compatibility,
             ]);
             $job->appendLog(sprintf(
-                'Modpack targets Minecraft %s / %s. Verify your server egg is compatible.',
+                'Modpack targets Minecraft %s / %s.',
                 $manifest->minecraftVersion ?? 'unknown',
                 $manifest->modLoader ?? 'unknown loader'
             ));
+            $job->appendLog(match ($compatibility['result']) {
+                EggCompatibilityChecker::RESULT_MATCH => 'Compatibility check: this modpack looks compatible with your server\'s egg.',
+                EggCompatibilityChecker::RESULT_MISMATCH => 'Compatibility check: WARNING - ' . implode(' ', $compatibility['reasons']),
+                default => 'Compatibility check: could not automatically determine your server\'s mod loader. Verify manually.',
+            });
 
             $job->update(['status' => ModpackInstallJobModel::STATUS_INSTALLING]);
             $fileRepository->setServer($server);

@@ -244,6 +244,7 @@ export default () => {
                         <ModExclusionList
                             entries={previewJob.preview_result}
                             installing={installingFinal}
+                            compatibility={previewJob.egg_compatibility}
                             onConfirm={confirmInstall}
                             onCancel={cancelPreview}
                         />
