@@ -48,6 +48,12 @@ Deploy loop:
 2. Run `sudo blueprint -build` on the panel. This re-runs webpack for the whole panel frontend (~1–2 min) every time, even for PHP-only changes — that's Blueprint's own behavior, not something to optimize around.
 3. Verify: `php -l` every installed `*.php` under `.blueprint/extensions/modpackinstaller/app/` and `app/Http/Controllers/Admin/Extensions/modpackinstaller/`, and `php artisan route:list | grep modpackinstaller` to confirm routes registered with the correct namespace.
 
+### Auto-deploy policy
+
+After every change (on top of the commit/push in "Git workflow" above), also run the deploy loop above against the dev panel automatically — don't wait to be asked, and don't treat it as optional just because a change looks PHP- or frontend-only.
+
+Requires SSH access to `192.168.0.250` from wherever Claude Code is running. As of 2026-08-01 this is **not configured** in the sandboxed dev environment used for this repo (no matching `Host` entry in `~/.ssh/config`, no known key/password for that panel — only unrelated keys for `agile_k3s`/`homelab-200` exist there). If a deploy is due but SSH access isn't available, say so explicitly and ask how to authenticate rather than silently skipping the deploy or reporting the change as fully done.
+
 ## Known gotchas (already hit, already fixed — don't re-debug these)
 
 - **`{appcontext}` placeholder is broken in this Blueprint version (`beta-2026-06`).** Its build-time `sed` substitution eats backslashes that look like sed case-conversion escapes (`\B`, `\E`), corrupting the generated namespace (e.g. `Extensions` → `xtensions`). Worked around by hardcoding the real namespace (`Pterodactyl\BlueprintFramework\Extensions\modpackinstaller`) directly in source instead of using the `{appcontext}` placeholder. If a future Blueprint upgrade fixes this, the hardcoded namespace still works fine — no need to revert.
