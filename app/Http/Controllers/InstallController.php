@@ -211,6 +211,7 @@ class InstallController extends Controller
         $job = ModpackInstallJob::query()
             ->where('server_id', $server->id)
             ->where('job_type', '!=', ModpackInstallJob::TYPE_PREVIEW)
+            ->whereNotIn('job_type', ModpackInstallJob::MOD_OPERATION_TYPES)
             ->latest('id')
             ->first();
 
@@ -230,6 +231,7 @@ class InstallController extends Controller
         $jobs = ModpackInstallJob::query()
             ->where('server_id', $server->id)
             ->where('job_type', '!=', ModpackInstallJob::TYPE_PREVIEW)
+            ->whereNotIn('job_type', ModpackInstallJob::MOD_OPERATION_TYPES)
             ->latest('id')
             ->paginate(20);
 

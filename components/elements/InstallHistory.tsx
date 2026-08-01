@@ -3,7 +3,7 @@ import { statusColor, jobTypeLabel, warningColor } from '../util/statusColor';
 
 export interface HistoryJob {
     id: number;
-    job_type: 'install' | 'update' | 'uninstall' | 'rollback' | 'preview';
+    job_type: 'install' | 'update' | 'uninstall' | 'rollback' | 'preview' | 'mod_install' | 'mod_update' | 'mod_uninstall';
     target_job_id: number | null;
     status: 'pending' | 'downloading' | 'installing' | 'completed' | 'failed';
     modpack_name: string | null;
