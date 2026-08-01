@@ -1,7 +1,10 @@
 import React from 'react';
 
-export interface CurseForgeModpack {
-    id: number;
+export type ModpackSource = 'curseforge' | 'modrinth';
+
+export interface Modpack {
+    id: string;
+    source: ModpackSource;
     name: string;
     summary: string;
     downloadCount: number;
@@ -9,8 +12,8 @@ export interface CurseForgeModpack {
 }
 
 interface Props {
-    pack: CurseForgeModpack;
-    onSelect: (pack: CurseForgeModpack) => void;
+    pack: Modpack;
+    onSelect: (pack: Modpack) => void;
 }
 
 const cardStyle: React.CSSProperties = {

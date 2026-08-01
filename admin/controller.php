@@ -22,6 +22,7 @@ class modpackinstallerExtensionController extends Controller
     public function index(): View
     {
         $apiKey = $this->blueprint->dbGet('modpackinstaller', 'config:curseforge_api_key', '');
+        $modrinthEnabled = $this->blueprint->dbGet('modpackinstaller', 'config:modrinth_enabled', '1') !== '0';
 
         $jobs = ModpackInstallJob::query()
             ->with('server:id,uuidShort,name')
@@ -31,6 +32,7 @@ class modpackinstallerExtensionController extends Controller
 
         return $this->view->make('admin.extensions.modpackinstaller.index', [
             'apiKey' => $apiKey,
+            'modrinthEnabled' => $modrinthEnabled,
             'jobs' => $jobs,
             'root' => '/admin/extensions/modpackinstaller',
             'blueprint' => $this->blueprint,
@@ -44,6 +46,7 @@ class modpackinstallerExtensionController extends Controller
     public function update(modpackinstallerSettingsFormRequest $request): RedirectResponse
     {
         $this->blueprint->dbSet('modpackinstaller', 'config:curseforge_api_key', trim((string) $request->input('curseforge_api_key')));
+        $this->blueprint->dbSet('modpackinstaller', 'config:modrinth_enabled', $request->boolean('modrinth_enabled') ? '1' : '0');
 
         return redirect()->route('admin.extensions.modpackinstaller.index');
     }
@@ -55,6 +58,7 @@ class modpackinstallerSettingsFormRequest extends AdminFormRequest
     {
         return [
             'curseforge_api_key' => 'nullable|string|max:191',
+            'modrinth_enabled' => 'nullable|boolean',
         ];
     }
 
@@ -62,6 +66,7 @@ class modpackinstallerSettingsFormRequest extends AdminFormRequest
     {
         return [
             'curseforge_api_key' => 'CurseForge API key',
+            'modrinth_enabled' => 'Modrinth enabled',
         ];
     }
 }

@@ -45,6 +45,29 @@
         </div>
       </div>
     </div>
+
+    <div class="col-xs-12 col-md-6">
+      <div class="box box-primary">
+        <div class="box-header with-border">
+          <h3 class="box-title">Modrinth</h3>
+        </div>
+        <div class="box-body">
+          <div class="col-xs-12">
+            <div class="checkbox">
+              <label>
+                <input type="checkbox" name="modrinth_enabled" value="1" {{ $modrinthEnabled ? 'checked' : '' }} />
+                Enable Modrinth as a modpack source
+              </label>
+            </div>
+
+            <p class="text-muted small">
+              Modrinth's API is mostly keyless, so no API key is required here. Disable this to hide
+              Modrinth from the dashboard's search without needing a redeploy.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </form>
 

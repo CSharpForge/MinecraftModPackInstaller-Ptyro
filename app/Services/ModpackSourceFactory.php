@@ -11,6 +11,7 @@ class ModpackSourceFactory
     public static function make(string $source, BlueprintExtensionLibrary $blueprint): ModpackSource
     {
         return match ($source) {
+            ModpackInstallJob::SOURCE_MODRINTH => new ModrinthSource(new ModrinthClient($blueprint->dbGet('modpackinstaller', 'config:modrinth_api_key') ?: null)),
             default => new CurseForgeSource(new CurseForgeClient($blueprint->dbGet('modpackinstaller', 'config:curseforge_api_key'))),
         };
     }

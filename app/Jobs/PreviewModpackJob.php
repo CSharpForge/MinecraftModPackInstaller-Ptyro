@@ -84,8 +84,8 @@ class PreviewModpackJob implements ShouldQueue
             $job->appendLog(sprintf('Resolved %d mod(s)...', count($manifest->mods)));
 
             $preview = array_map(static fn (ResolvedModEntry $entry) => [
-                'projectId' => $entry->sourceProjectId !== null ? (int) $entry->sourceProjectId : null,
-                'fileId' => $entry->sourceFileId !== null ? (int) $entry->sourceFileId : null,
+                'projectId' => $entry->sourceProjectId,
+                'fileId' => $entry->sourceFileId,
                 'fileName' => $entry->fileName,
                 'displayName' => $entry->displayName,
             ], $manifest->mods);

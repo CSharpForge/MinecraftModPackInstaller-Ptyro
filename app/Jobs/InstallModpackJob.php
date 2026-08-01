@@ -129,7 +129,7 @@ class InstallModpackJob implements ShouldQueue
                 ? $manifest->mods
                 : array_values(array_filter(
                     $manifest->mods,
-                    static fn (ResolvedModEntry $entry) => $entry->sourceFileId === null || !in_array((int) $entry->sourceFileId, $excludedFileIds, true),
+                    static fn (ResolvedModEntry $entry) => $entry->sourceFileId === null || !in_array($entry->sourceFileId, $excludedFileIds, true),
                 ));
 
             if (!empty($excludedFileIds)) {
@@ -137,7 +137,11 @@ class InstallModpackJob implements ShouldQueue
             }
 
             $fileErrors += $this->installMods($source, $fileRepository, $backupService, $job, $mods);
-            $fileErrors += $this->installOverrides($fileRepository, $backupService, $job, $extractDir . '/' . $manifest->overridesFolder);
+            $overridesDirs = array_map(
+                static fn (string $folder) => $extractDir . '/' . $folder,
+                $manifest->overridesFolders,
+            );
+            $fileErrors += $this->installOverrides($fileRepository, $backupService, $job, $overridesDirs);
 
             $job->appendLog('Triggering server reinstall so the egg picks up the new files...');
             try {
@@ -283,40 +287,54 @@ class InstallModpackJob implements ShouldQueue
     }
 
     /**
-     * Copy every file from the modpack's overrides/ folder onto the server,
-     * preserving relative paths (e.g. config/, scripts/, server.properties).
+     * Copy every file from the modpack's overrides folder(s) onto the
+     * server, preserving relative paths (e.g. config/, scripts/,
+     * server.properties). Multiple folders (e.g. Modrinth's overrides +
+     * server-overrides) are merged into one write per unique relative path
+     * first - later folders win on a conflicting path - rather than writing
+     * each folder separately, since writing the same path twice in one job
+     * would make the second write's "snapshot" capture what the first write
+     * just placed instead of the true pre-install content, corrupting undo.
      * Each file's prior content is backed up before being overwritten. A
      * single file failing to back up/write is logged and skipped rather
      * than aborting the whole install.
      *
+     * @param string[] $overridesDirs
      * @return int number of per-file failures
      */
     private function installOverrides(
         DaemonFileRepository $fileRepository,
         FileBackupService $backupService,
         ModpackInstallJobModel $job,
-        string $overridesDir,
+        array $overridesDirs,
     ): int {
-        if (!is_dir($overridesDir)) {
-            return 0;
-        }
+        $sourcePathByRelative = [];
 
-        $files = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($overridesDir, \FilesystemIterator::SKIP_DOTS)
-        );
+        foreach ($overridesDirs as $overridesDir) {
+            if (!is_dir($overridesDir)) {
+                continue;
+            }
+
+            $files = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($overridesDir, \FilesystemIterator::SKIP_DOTS)
+            );
+
+            foreach ($files as $file) {
+                if ($file->isDir()) {
+                    continue;
+                }
+
+                $relative = ltrim(str_replace($overridesDir, '', $file->getPathname()), '/');
+                $sourcePathByRelative[$relative] = $file->getPathname();
+            }
+        }
 
         $errors = 0;
         $count = 0;
 
-        foreach ($files as $file) {
-            if ($file->isDir()) {
-                continue;
-            }
-
-            $relative = ltrim(str_replace($overridesDir, '', $file->getPathname()), '/');
-
+        foreach ($sourcePathByRelative as $relative => $absolutePath) {
             try {
-                $content = file_get_contents($file->getPathname());
+                $content = file_get_contents($absolutePath);
 
                 if ($content === false) {
                     throw new \RuntimeException('Could not read extracted override file.');

@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { EggCompatibility, compatibilityColor, compatibilityLabel } from '../util/eggCompatibility';
 
 export interface PreviewModEntry {
-    projectId: number | null;
-    fileId: number;
+    projectId: string | null;
+    fileId: string;
     fileName: string | null;
     displayName: string;
 }
@@ -12,18 +12,18 @@ interface Props {
     entries: PreviewModEntry[];
     installing: boolean;
     compatibility: EggCompatibility | null;
-    onConfirm: (excludedFileIds: number[]) => void;
+    onConfirm: (excludedFileIds: string[]) => void;
     onCancel: () => void;
 }
 
 export default ({ entries, installing, compatibility, onConfirm, onCancel }: Props) => {
-    const [excluded, setExcluded] = useState<Set<number>>(new Set());
+    const [excluded, setExcluded] = useState<Set<string>>(new Set());
     const [acknowledged, setAcknowledged] = useState(false);
 
     const isMismatch = compatibility?.result === 'mismatch';
     const canInstall = !installing && (!isMismatch || acknowledged);
 
-    const toggle = (fileId: number) => {
+    const toggle = (fileId: string) => {
         setExcluded((prev) => {
             const next = new Set(prev);
             next.has(fileId) ? next.delete(fileId) : next.add(fileId);

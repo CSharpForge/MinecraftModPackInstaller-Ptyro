@@ -2,11 +2,16 @@
 
 use Illuminate\Support\Facades\Route;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\SearchController;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\ModrinthSearchController;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\InstallController;
 
 Route::get('/search', [SearchController::class, 'search']);
 Route::get('/mods/{modId}/files', [SearchController::class, 'files']);
 Route::get('/mods/{modId}', [SearchController::class, 'lookupById']);
+
+Route::get('/modrinth/search', [ModrinthSearchController::class, 'search']);
+Route::get('/modrinth/projects/{idOrSlug}/versions', [ModrinthSearchController::class, 'versions']);
+Route::get('/modrinth/projects/{idOrSlug}', [ModrinthSearchController::class, 'lookup']);
 
 Route::post('/servers/{server}/install', [InstallController::class, 'store']);
 Route::post('/servers/{server}/install/preview', [InstallController::class, 'preview']);

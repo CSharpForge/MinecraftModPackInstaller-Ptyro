@@ -6,8 +6,8 @@ import Can from '@/components/elements/Can';
 import useFlash from '@/plugins/useFlash';
 import http, { httpErrorToHuman } from '@/api/http';
 
-import ModpackCard, { CurseForgeModpack } from '../elements/ModpackCard';
-import ModpackDetail, { CurseForgeFile } from '../elements/ModpackDetail';
+import ModpackCard, { Modpack, ModpackSource } from '../elements/ModpackCard';
+import ModpackDetail, { ModpackFile } from '../elements/ModpackDetail';
 import InstallStatus, { InstallJobStatus } from '../elements/InstallStatus';
 import ModExclusionList from '../elements/ModExclusionList';
 import InstallHistory, { HistoryJob } from '../elements/InstallHistory';
@@ -15,24 +15,31 @@ import useJobPoll from '../hooks/useJobPoll';
 
 const ACTIVE_STATUSES = ['pending', 'downloading', 'installing'];
 
+const sourceLabel: Record<ModpackSource, string> = {
+    curseforge: 'CurseForge',
+    modrinth: 'Modrinth',
+};
+
 export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const { addError, clearFlashes } = useFlash();
 
     const base = `/api/client/extensions/modpackinstaller`;
 
+    const [source, setSource] = useState<ModpackSource>('curseforge');
     const [apiKeyMissing, setApiKeyMissing] = useState(false);
+    const [sourceUnavailable, setSourceUnavailable] = useState(false);
     const [query, setQuery] = useState('');
     const [searching, setSearching] = useState(false);
     const [searchUnavailable, setSearchUnavailable] = useState(false);
     const [projectIdInput, setProjectIdInput] = useState('');
     const [lookingUp, setLookingUp] = useState(false);
-    const [results, setResults] = useState<CurseForgeModpack[]>([]);
-    const [selectedPack, setSelectedPack] = useState<CurseForgeModpack | null>(null);
-    const [files, setFiles] = useState<CurseForgeFile[]>([]);
+    const [results, setResults] = useState<Modpack[]>([]);
+    const [selectedPack, setSelectedPack] = useState<Modpack | null>(null);
+    const [files, setFiles] = useState<ModpackFile[]>([]);
     const [filesLoading, setFilesLoading] = useState(false);
 
-    const [previewTarget, setPreviewTarget] = useState<{ pack: CurseForgeModpack; file: CurseForgeFile } | null>(null);
+    const [previewTarget, setPreviewTarget] = useState<{ pack: Modpack; file: ModpackFile } | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [installingFinal, setInstallingFinal] = useState(false);
 
@@ -65,22 +72,41 @@ export default () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [job?.id, job?.status]);
 
+    const changeSource = (next: ModpackSource) => {
+        setSource(next);
+        setResults([]);
+        setSelectedPack(null);
+        setSourceUnavailable(false);
+        setSearchUnavailable(false);
+        clearFlashes('modpacks');
+    };
+
     const search = (e?: React.FormEvent) => {
         e?.preventDefault();
         clearFlashes('modpacks');
         setSearching(true);
         setSelectedPack(null);
 
-        http.get(`${base}/search`, { params: { query } })
+        const endpoint = source === 'modrinth' ? `${base}/modrinth/search` : `${base}/search`;
+
+        http.get(endpoint, { params: { query } })
             .then(({ data }) => {
                 setApiKeyMissing(false);
                 setSearchUnavailable(false);
-                setResults(data.data ?? []);
+                setSourceUnavailable(false);
+                setResults((data.data ?? []).map((pack: Omit<Modpack, 'source' | 'id'> & { id: string | number }) => ({
+                    ...pack,
+                    id: String(pack.id),
+                    source,
+                })));
             })
             .catch((error) => {
-                if (error?.response?.status === 409) {
+                const reason = error?.response?.data?.error;
+                if (error?.response?.status === 409 && reason === 'no_api_key') {
                     setApiKeyMissing(true);
-                } else if (error?.response?.status === 502) {
+                } else if (error?.response?.status === 409 && reason === 'modrinth_disabled') {
+                    setSourceUnavailable(true);
+                } else if (error?.response?.status === 502 && source === 'curseforge') {
                     // Some CurseForge keys are scoped without /mods/search access,
                     // even though direct project-ID lookups still work.
                     setSearchUnavailable(true);
@@ -91,38 +117,53 @@ export default () => {
             .then(() => setSearching(false));
     };
 
-    const selectPack = (pack: CurseForgeModpack) => {
+    const selectPack = (pack: Modpack) => {
         setSelectedPack(pack);
         setFilesLoading(true);
         clearFlashes('modpacks');
 
-        http.get(`${base}/mods/${pack.id}/files`)
-            .then(({ data }) => setFiles(data.data ?? []))
+        const endpoint = pack.source === 'modrinth'
+            ? `${base}/modrinth/projects/${pack.id}/versions`
+            : `${base}/mods/${pack.id}/files`;
+
+        http.get(endpoint)
+            .then(({ data }) => setFiles((data.data ?? []).map((file: Omit<ModpackFile, 'id'> & { id: string | number }) => ({
+                ...file,
+                id: String(file.id),
+            }))))
             .catch((error) => addError({ key: 'modpacks', message: httpErrorToHuman(error) }))
             .then(() => setFilesLoading(false));
     };
 
     const lookupById = (e?: React.FormEvent) => {
         e?.preventDefault();
-        const modId = parseInt(projectIdInput.trim(), 10);
-        if (!modId) {
-            addError({ key: 'modpacks', message: 'Enter a numeric CurseForge project ID.' });
+        const idOrSlug = projectIdInput.trim();
+        if (!idOrSlug) {
+            addError({
+                key: 'modpacks',
+                message: source === 'modrinth' ? 'Enter a Modrinth project ID or slug.' : 'Enter a numeric CurseForge project ID.',
+            });
             return;
         }
 
         clearFlashes('modpacks');
         setLookingUp(true);
 
-        http.get(`${base}/mods/${modId}`)
+        const endpoint = source === 'modrinth' ? `${base}/modrinth/projects/${idOrSlug}` : `${base}/mods/${idOrSlug}`;
+
+        http.get(endpoint)
             .then(({ data }) => {
                 setApiKeyMissing(false);
-                selectPack(data.data);
+                selectPack({ ...data.data, id: String(data.data.id), source });
             })
             .catch((error) => {
-                if (error?.response?.status === 409) {
+                const reason = error?.response?.data?.error;
+                if (error?.response?.status === 409 && reason === 'no_api_key') {
                     setApiKeyMissing(true);
+                } else if (error?.response?.status === 409 && reason === 'modrinth_disabled') {
+                    setSourceUnavailable(true);
                 } else {
-                    addError({ key: 'modpacks', message: 'Could not find a CurseForge project with that ID.' });
+                    addError({ key: 'modpacks', message: `Could not find a ${sourceLabel[source]} project with that ID.` });
                 }
             })
             .then(() => setLookingUp(false));
@@ -131,7 +172,7 @@ export default () => {
     // Instead of installing straight away, first resolve+show the pack's real
     // mod list so the user can exclude specific mods - see ModExclusionList
     // and PreviewModpackJob for why this needs a (throwaway) preview job.
-    const startPreview = (file: CurseForgeFile) => {
+    const startPreview = (file: ModpackFile) => {
         if (!selectedPack) return;
         clearFlashes('modpacks');
 
@@ -140,6 +181,7 @@ export default () => {
         setSelectedPack(null);
 
         http.post(`${base}/servers/${uuid}/install/preview`, {
+            source: pack.source,
             mod_id: pack.id,
             file_id: file.id,
             modpack_name: pack.name,
@@ -157,12 +199,13 @@ export default () => {
         setPreviewUrl(null);
     };
 
-    const confirmInstall = (excludedFileIds: number[]) => {
+    const confirmInstall = (excludedFileIds: string[]) => {
         if (!previewTarget) return;
         clearFlashes('modpacks');
         setInstallingFinal(true);
 
         http.post(`${base}/servers/${uuid}/install`, {
+            source: previewTarget.pack.source,
             mod_id: previewTarget.pack.id,
             file_id: previewTarget.file.id,
             modpack_name: previewTarget.pack.name,
@@ -234,10 +277,36 @@ export default () => {
                 action={'settings.reinstall'}
                 renderOnError={<p style={{ color: '#9aa1b1' }}>You do not have permission to install modpacks on this server.</p>}
             >
+                {!selectedPack && !previewTarget && (
+                    <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                        {(['curseforge', 'modrinth'] as ModpackSource[]).map((option) => (
+                            <button
+                                key={option}
+                                onClick={() => changeSource(option)}
+                                style={{
+                                    background: source === option ? '#2563eb' : '#1a1e2e',
+                                    color: '#fff',
+                                    border: '1px solid #2a2e3f',
+                                    borderRadius: '4px',
+                                    padding: '0.4rem 0.9rem',
+                                    cursor: 'pointer',
+                                }}
+                            >
+                                {sourceLabel[option]}
+                            </button>
+                        ))}
+                    </div>
+                )}
+
                 {apiKeyMissing ? (
                     <p style={{ color: '#9aa1b1' }}>
                         Modpack installer is not configured yet. Ask an administrator to set a CurseForge API key in the panel&apos;s
                         admin &rarr; Extensions &rarr; Modpack Installer settings.
+                    </p>
+                ) : sourceUnavailable ? (
+                    <p style={{ color: '#9aa1b1' }}>
+                        Modrinth is currently disabled. Ask an administrator to enable it in the panel&apos;s admin &rarr; Extensions
+                        &rarr; Modpack Installer settings.
                     </p>
                 ) : previewTarget ? (
                     previewJob && previewJob.status === 'completed' && previewJob.preview_result ? (
@@ -276,7 +345,7 @@ export default () => {
                             <input
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Search CurseForge modpacks..."
+                                placeholder={`Search ${sourceLabel[source]} modpacks...`}
                                 style={{ flex: 1, padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #2a2e3f', background: '#101322', color: '#fff' }}
                             />
                             <button
@@ -297,7 +366,11 @@ export default () => {
                             <input
                                 value={projectIdInput}
                                 onChange={(e) => setProjectIdInput(e.target.value)}
-                                placeholder="...or paste a CurseForge project ID (see 'About Project' on the pack's curseforge.com page)"
+                                placeholder={
+                                    source === 'modrinth'
+                                        ? "...or paste a Modrinth project ID/slug (see the pack's modrinth.com URL)"
+                                        : "...or paste a CurseForge project ID (see 'About Project' on the pack's curseforge.com page)"
+                                }
                                 style={{ flex: 1, padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #2a2e3f', background: '#101322', color: '#fff' }}
                             />
                             <button
@@ -312,7 +385,7 @@ export default () => {
                         {searching ? (
                             <Spinner centered />
                         ) : (
-                            results.map((pack) => <ModpackCard key={pack.id} pack={pack} onSelect={selectPack} />)
+                            results.map((pack) => <ModpackCard key={`${pack.source}-${pack.id}`} pack={pack} onSelect={selectPack} />)
                         )}
                     </>
                 )}

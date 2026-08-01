@@ -1,8 +1,8 @@
 import React from 'react';
-import { CurseForgeModpack } from './ModpackCard';
+import { Modpack } from './ModpackCard';
 
-export interface CurseForgeFile {
-    id: number;
+export interface ModpackFile {
+    id: string;
     fileName: string;
     displayName: string;
     gameVersions: string[];
@@ -12,11 +12,11 @@ export interface CurseForgeFile {
 const releaseLabel = (type: number) => (type === 1 ? 'Release' : type === 2 ? 'Beta' : 'Alpha');
 
 interface Props {
-    pack: CurseForgeModpack;
-    files: CurseForgeFile[];
+    pack: Modpack;
+    files: ModpackFile[];
     loading: boolean;
     disabled: boolean;
-    onInstall: (file: CurseForgeFile) => void;
+    onInstall: (file: ModpackFile) => void;
     onBack: () => void;
 }
 

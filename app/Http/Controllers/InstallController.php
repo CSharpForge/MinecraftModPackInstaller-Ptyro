@@ -24,28 +24,30 @@ class InstallController extends Controller
         $server = $this->authorizeServer($request, $server);
 
         $data = $request->validate([
-            'mod_id' => 'required|integer',
-            'file_id' => 'required|integer',
+            'source' => 'nullable|string|in:curseforge,modrinth',
+            'mod_id' => 'required|string',
+            'file_id' => 'required|string',
             'modpack_name' => 'nullable|string|max:191',
             'file_name' => 'nullable|string|max:191',
             'excluded_file_ids' => 'nullable|array',
-            'excluded_file_ids.*' => 'integer',
+            'excluded_file_ids.*' => 'string',
         ]);
 
         if ($this->hasActiveOperation($server)) {
             return new JsonResponse(['error' => 'install_in_progress'], 409);
         }
 
+        $source = $data['source'] ?? ModpackInstallJob::SOURCE_CURSEFORGE;
         $state = ModpackInstallState::forServer($server);
 
         $job = ModpackInstallJob::query()->create([
             'server_id' => $server->id,
             'user_id' => $request->user()->id,
-            'curseforge_mod_id' => $data['mod_id'],
-            'curseforge_file_id' => $data['file_id'],
-            'source' => ModpackInstallJob::SOURCE_CURSEFORGE,
-            'source_project_id' => (string) $data['mod_id'],
-            'source_file_id' => (string) $data['file_id'],
+            'curseforge_mod_id' => $source === ModpackInstallJob::SOURCE_CURSEFORGE ? (int) $data['mod_id'] : null,
+            'curseforge_file_id' => $source === ModpackInstallJob::SOURCE_CURSEFORGE ? (int) $data['file_id'] : null,
+            'source' => $source,
+            'source_project_id' => $data['mod_id'],
+            'source_file_id' => $data['file_id'],
             'modpack_name' => $data['modpack_name'] ?? null,
             'file_name' => $data['file_name'] ?? null,
             'status' => ModpackInstallJob::STATUS_PENDING,
@@ -68,20 +70,23 @@ class InstallController extends Controller
         $server = $this->authorizeServer($request, $server);
 
         $data = $request->validate([
-            'mod_id' => 'required|integer',
-            'file_id' => 'required|integer',
+            'source' => 'nullable|string|in:curseforge,modrinth',
+            'mod_id' => 'required|string',
+            'file_id' => 'required|string',
             'modpack_name' => 'nullable|string|max:191',
             'file_name' => 'nullable|string|max:191',
         ]);
 
+        $source = $data['source'] ?? ModpackInstallJob::SOURCE_CURSEFORGE;
+
         $job = ModpackInstallJob::query()->create([
             'server_id' => $server->id,
             'user_id' => $request->user()->id,
-            'curseforge_mod_id' => $data['mod_id'],
-            'curseforge_file_id' => $data['file_id'],
-            'source' => ModpackInstallJob::SOURCE_CURSEFORGE,
-            'source_project_id' => (string) $data['mod_id'],
-            'source_file_id' => (string) $data['file_id'],
+            'curseforge_mod_id' => $source === ModpackInstallJob::SOURCE_CURSEFORGE ? (int) $data['mod_id'] : null,
+            'curseforge_file_id' => $source === ModpackInstallJob::SOURCE_CURSEFORGE ? (int) $data['file_id'] : null,
+            'source' => $source,
+            'source_project_id' => $data['mod_id'],
+            'source_file_id' => $data['file_id'],
             'modpack_name' => $data['modpack_name'] ?? null,
             'file_name' => $data['file_name'] ?? null,
             'status' => ModpackInstallJob::STATUS_PENDING,

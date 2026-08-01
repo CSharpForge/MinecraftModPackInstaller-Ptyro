@@ -43,6 +43,7 @@ class ModpackInstallJob extends Model
     public const TYPE_PREVIEW = 'preview';
 
     public const SOURCE_CURSEFORGE = 'curseforge';
+    public const SOURCE_MODRINTH = 'modrinth';
 
     /** Job types that touch server files and must be mutually exclusive per server. */
     public const ACTIVE_OPERATION_TYPES = [

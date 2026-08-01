@@ -11,13 +11,18 @@ namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support;
 class ResolvedManifest
 {
     /**
+     * @param string[] $overridesFolders folder names to apply in order - later
+     *     folders win on a conflicting relative path (e.g. Modrinth's
+     *     server-overrides taking priority over its base overrides for a
+     *     server install). A missing folder is simply skipped, so sources
+     *     with only one folder (CurseForge) just pass a single-item array.
      * @param ResolvedModEntry[] $mods
      */
     public function __construct(
         public readonly ?string $minecraftVersion,
         public readonly ?string $modLoaderName,
         public readonly ?string $modLoaderVersion,
-        public readonly string $overridesFolder,
+        public readonly array $overridesFolders,
         public readonly array $mods,
     ) {
     }

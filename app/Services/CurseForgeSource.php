@@ -69,7 +69,7 @@ class CurseForgeSource implements ModpackSource
             minecraftVersion: $manifest->minecraftVersion,
             modLoaderName: $loaderName,
             modLoaderVersion: $loaderVersion,
-            overridesFolder: $manifest->overridesFolder,
+            overridesFolders: [$manifest->overridesFolder],
             mods: $mods,
         );
     }
