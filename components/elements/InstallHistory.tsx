@@ -1,5 +1,5 @@
 import React from 'react';
-import { statusColor, jobTypeLabel } from '../util/statusColor';
+import { statusColor, jobTypeLabel, warningColor } from '../util/statusColor';
 
 export interface HistoryJob {
     id: number;
@@ -54,7 +54,7 @@ export default ({ jobs, loading, busy, onRollback }: Props) => (
                                 <span style={{ color: statusColor[job.status] ?? '#9aa1b1', textTransform: 'uppercase', fontSize: '0.75rem' }}>
                                     {job.status}
                                 </span>
-                                {job.has_file_errors && <span style={{ color: '#eab308', fontSize: '0.7rem', marginLeft: '0.4rem' }}>errors</span>}
+                                {job.has_file_errors && <span style={{ color: warningColor, fontSize: '0.7rem', marginLeft: '0.4rem' }}>errors</span>}
                             </td>
                             <td style={{ textAlign: 'right' }}>
                                 {canRollbackTo(job) && (

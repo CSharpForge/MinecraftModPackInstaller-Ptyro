@@ -1,7 +1,9 @@
 import React from 'react';
-import { statusColor, jobTypeLabel } from '../util/statusColor';
+import { statusColor, jobTypeLabel, warningColor } from '../util/statusColor';
 import { EggCompatibility, compatibilityColor, compatibilityLabel } from '../util/eggCompatibility';
+import { isJobActive } from '../util/jobStatus';
 import { PreviewModEntry } from './ModExclusionList';
+import Spinner from '@/components/elements/Spinner';
 
 export interface InstallJobStatus {
     id: number;
@@ -19,21 +21,28 @@ export interface InstallJobStatus {
     installed?: boolean;
 }
 
-export default ({ job, onClose }: { job: InstallJobStatus; onClose?: () => void }) => (
+export default ({ job, onClose }: { job: InstallJobStatus; onClose?: () => void }) => {
+    const active = isJobActive(job.status);
+
+    return (
     <div style={{ background: '#1a1e2e', border: '1px solid #2a2e3f', borderRadius: '4px', padding: '1rem', marginBottom: '1rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <p style={{ margin: 0, color: '#fff', fontWeight: 600 }}>
+            <p style={{ margin: 0, color: '#fff', fontWeight: 600, display: 'flex', alignItems: 'center' }}>
                 {jobTypeLabel[job.job_type] ?? 'Modpack'}: {job.modpack_name ?? 'Modpack install'}{' '}
-                <span style={{ color: statusColor[job.status] ?? '#9aa1b1', textTransform: 'uppercase', fontSize: '0.75rem' }}>
+                <span style={{ color: statusColor[job.status] ?? '#9aa1b1', textTransform: 'uppercase', fontSize: '0.75rem', marginLeft: '0.4rem' }}>
                     {job.status}
                 </span>
+                {active && <Spinner />}
                 {job.has_file_errors && (
-                    <span style={{ color: '#eab308', fontSize: '0.75rem', marginLeft: '0.5rem' }}>
+                    <span style={{ color: warningColor, fontSize: '0.75rem', marginLeft: '0.5rem' }}>
                         some files were skipped
                     </span>
                 )}
             </p>
-            {onClose && (
+            {/* Dismissing an active job would permanently hide its outcome -
+                the auto-dismiss-on-unmount effect in ModpacksSection already
+                guards on the same condition, this covers the manual button. */}
+            {onClose && !active && (
                 <button
                     onClick={onClose}
                     aria-label={'Dismiss'}
@@ -80,4 +89,5 @@ export default ({ job, onClose }: { job: InstallJobStatus; onClose?: () => void 
             </pre>
         )}
     </div>
-);
+    );
+};

@@ -1,5 +1,5 @@
 import React from 'react';
-import { statusColor } from '../util/statusColor';
+import { statusColor, warningColor } from '../util/statusColor';
 import { ModpackSource } from './ModpackCard';
 
 export interface ModSlot {
@@ -61,7 +61,7 @@ export default ({ slots, loading, busy, onUninstall }: Props) => {
                                         {slot.job?.status}
                                     </span>
                                     {slot.job?.has_file_errors && (
-                                        <span style={{ color: '#eab308', fontSize: '0.7rem', marginLeft: '0.4rem' }}>error</span>
+                                        <span style={{ color: warningColor, fontSize: '0.7rem', marginLeft: '0.4rem' }}>errors</span>
                                     )}
                                 </td>
                                 <td style={{ textAlign: 'right' }}>

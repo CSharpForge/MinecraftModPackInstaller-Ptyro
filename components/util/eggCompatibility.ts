@@ -6,7 +6,7 @@ export interface EggCompatibility {
 
 export const compatibilityColor: Record<EggCompatibility['result'], string> = {
     match: '#22c55e',
-    mismatch: '#eab308',
+    mismatch: '#f97316',
     unknown: '#9aa1b1',
 };
 
