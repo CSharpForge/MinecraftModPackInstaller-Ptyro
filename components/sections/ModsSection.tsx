@@ -140,11 +140,16 @@ export default () => {
             mod_name: selectedMod.name,
             file_name: file.fileName,
         })
-            .then(() => {
+            .then(({ data }) => {
                 setSelectedMod(null);
                 setPendingFile(null);
                 setDependencies(null);
+                // Show the new row right away (it'll read "pending"), then
+                // refresh again once the job actually settles - otherwise
+                // this queued async job's status never updates in the UI
+                // again until an unrelated action happens to reload it.
                 loadSlots();
+                pollUntilDone(data.id).then(loadSlots);
             })
             .catch((error) => {
                 if (error?.response?.status === 409) {
@@ -269,10 +274,11 @@ export default () => {
             mod_name: directUrlNameInput.trim() || null,
             file_name: null,
         })
-            .then(() => {
+            .then(({ data }) => {
                 setDirectUrlInput('');
                 setDirectUrlNameInput('');
                 loadSlots();
+                pollUntilDone(data.id).then(loadSlots);
             })
             .catch((error) => {
                 const reason = error?.response?.data?.error;
@@ -297,7 +303,10 @@ export default () => {
             source: slot.source,
             source_project_id: slot.source_project_id,
         })
-            .then(() => loadSlots())
+            .then(({ data }) => {
+                loadSlots();
+                pollUntilDone(data.id).then(loadSlots);
+            })
             .catch((error) => {
                 if (error?.response?.status === 409) {
                     const reason = error?.response?.data?.error;
