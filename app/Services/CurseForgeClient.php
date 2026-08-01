@@ -2,8 +2,11 @@
 
 namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services;
 
+use Throwable;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\ConnectionException;
 
 /**
  * Thin wrapper around the CurseForge REST API (https://docs.curseforge.com).
@@ -20,6 +23,9 @@ class CurseForgeClient
     /** The "Modpacks" category (classId) under Minecraft. */
     public const CLASS_ID_MODPACKS = 4471;
 
+    /** Transient failures worth a retry: connection errors and 429/5xx. A 4xx (bad key, not found) never is. */
+    private const RETRYABLE_STATUSES = [429, 500, 502, 503, 504];
+
     public function __construct(private ?string $apiKey)
     {
     }
@@ -33,7 +39,20 @@ class CurseForgeClient
     {
         return Http::baseUrl(self::BASE_URL)
             ->withHeaders(['x-api-key' => $this->apiKey, 'Accept' => 'application/json'])
-            ->timeout(20);
+            ->timeout(20)
+            ->retry(3, fn (int $attempt) => $attempt * 250, self::retryPredicate());
+    }
+
+    private static function retryPredicate(): \Closure
+    {
+        return static function (Throwable $exception) {
+            if ($exception instanceof ConnectionException) {
+                return true;
+            }
+
+            return $exception instanceof RequestException
+                && in_array($exception->response->status(), self::RETRYABLE_STATUSES, true);
+        };
     }
 
     /**
@@ -117,7 +136,21 @@ class CurseForgeClient
      */
     public function download(string $url, string $destinationPath): void
     {
-        $response = Http::withOptions(['sink' => $destinationPath])->timeout(300)->get($url);
+        $response = Http::withOptions(['sink' => $destinationPath])
+            ->timeout(300)
+            ->retry(3, fn (int $attempt) => $attempt * 250, function (Throwable $exception) use ($destinationPath) {
+                if (!self::retryPredicate()($exception)) {
+                    return false;
+                }
+
+                // A retried sink request must not append to a partial file
+                // left by the failed attempt.
+                @unlink($destinationPath);
+
+                return true;
+            })
+            ->get($url);
+
         $response->throw();
     }
 }

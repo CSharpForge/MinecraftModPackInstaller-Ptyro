@@ -112,4 +112,45 @@ class CurseForgeClientTest extends HttpFacadeTestCase
 
         (new CurseForgeClient('bad-key'))->searchModpacks();
     }
+
+    public function test_a_403_is_not_retried(): void
+    {
+        Http::fake(['*' => Http::response('Forbidden', 403)]);
+
+        try {
+            (new CurseForgeClient('bad-key'))->searchModpacks();
+        } catch (\Illuminate\Http\Client\RequestException $exception) {
+            // expected - assert below that only one attempt was made
+        }
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_a_transient_429_is_retried_and_eventually_succeeds(): void
+    {
+        Http::fake([
+            '*' => Http::sequence()
+                ->push('Too Many Requests', 429)
+                ->push('Too Many Requests', 429)
+                ->push(['data' => []], 200),
+        ]);
+
+        $result = (new CurseForgeClient('secret-key'))->searchModpacks();
+
+        $this->assertSame([], $result['data']);
+        Http::assertSentCount(3);
+    }
+
+    public function test_repeated_5xx_failures_exhaust_retries_and_throw(): void
+    {
+        Http::fake(['*' => Http::response('Internal Server Error', 500)]);
+
+        $this->expectException(\Illuminate\Http\Client\RequestException::class);
+
+        try {
+            (new CurseForgeClient('secret-key'))->searchModpacks();
+        } finally {
+            Http::assertSentCount(4); // 1 initial attempt + 3 retries
+        }
+    }
 }

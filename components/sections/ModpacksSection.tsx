@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ServerContext } from '@/state/server';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import Spinner from '@/components/elements/Spinner';
@@ -9,6 +9,9 @@ import http, { httpErrorToHuman } from '@/api/http';
 import ModpackCard, { CurseForgeModpack } from '../elements/ModpackCard';
 import ModpackDetail, { CurseForgeFile } from '../elements/ModpackDetail';
 import InstallStatus, { InstallJobStatus } from '../elements/InstallStatus';
+import ModExclusionList from '../elements/ModExclusionList';
+import InstallHistory, { HistoryJob } from '../elements/InstallHistory';
+import useJobPoll from '../hooks/useJobPoll';
 
 const ACTIVE_STATUSES = ['pending', 'downloading', 'installing'];
 
@@ -28,9 +31,39 @@ export default () => {
     const [selectedPack, setSelectedPack] = useState<CurseForgeModpack | null>(null);
     const [files, setFiles] = useState<CurseForgeFile[]>([]);
     const [filesLoading, setFilesLoading] = useState(false);
-    const [job, setJob] = useState<InstallJobStatus | null>(null);
 
-    const pollRef = useRef<number | null>(null);
+    const [previewTarget, setPreviewTarget] = useState<{ pack: CurseForgeModpack; file: CurseForgeFile } | null>(null);
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    const [installingFinal, setInstallingFinal] = useState(false);
+
+    const [historyJobs, setHistoryJobs] = useState<HistoryJob[]>([]);
+    const [historyLoading, setHistoryLoading] = useState(false);
+    const [rollbackBusy, setRollbackBusy] = useState(false);
+
+    const [job, refreshJob] = useJobPoll<InstallJobStatus>(`${base}/servers/${uuid}/install/latest`);
+    const [previewJob] = useJobPoll<InstallJobStatus>(previewUrl);
+
+    const isJobActive = !!job && ACTIVE_STATUSES.includes(job.status);
+
+    const loadHistory = () => {
+        setHistoryLoading(true);
+        http.get(`${base}/servers/${uuid}/install/history`)
+            .then(({ data }) => setHistoryJobs(data.data ?? []))
+            .catch(() => undefined)
+            .then(() => setHistoryLoading(false));
+    };
+
+    useEffect(() => {
+        loadHistory();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    useEffect(() => {
+        if (job && !ACTIVE_STATUSES.includes(job.status)) {
+            loadHistory();
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [job?.id, job?.status]);
 
     const search = (e?: React.FormEvent) => {
         e?.preventDefault();
@@ -95,19 +128,51 @@ export default () => {
             .then(() => setLookingUp(false));
     };
 
-    const install = (file: CurseForgeFile) => {
+    // Instead of installing straight away, first resolve+show the pack's real
+    // mod list so the user can exclude specific mods - see ModExclusionList
+    // and PreviewModpackJob for why this needs a (throwaway) preview job.
+    const startPreview = (file: CurseForgeFile) => {
         if (!selectedPack) return;
         clearFlashes('modpacks');
 
-        http.post(`${base}/servers/${uuid}/install`, {
-            mod_id: selectedPack.id,
+        const pack = selectedPack;
+        setPreviewTarget({ pack, file });
+        setSelectedPack(null);
+
+        http.post(`${base}/servers/${uuid}/install/preview`, {
+            mod_id: pack.id,
             file_id: file.id,
-            modpack_name: selectedPack.name,
+            modpack_name: pack.name,
             file_name: file.fileName,
         })
+            .then(({ data }) => setPreviewUrl(`${base}/servers/${uuid}/install/${data.id}`))
+            .catch((error) => {
+                addError({ key: 'modpacks', message: httpErrorToHuman(error) });
+                setPreviewTarget(null);
+            });
+    };
+
+    const cancelPreview = () => {
+        setPreviewTarget(null);
+        setPreviewUrl(null);
+    };
+
+    const confirmInstall = (excludedFileIds: number[]) => {
+        if (!previewTarget) return;
+        clearFlashes('modpacks');
+        setInstallingFinal(true);
+
+        http.post(`${base}/servers/${uuid}/install`, {
+            mod_id: previewTarget.pack.id,
+            file_id: previewTarget.file.id,
+            modpack_name: previewTarget.pack.name,
+            file_name: previewTarget.file.fileName,
+            excluded_file_ids: excludedFileIds,
+        })
             .then(() => {
-                setSelectedPack(null);
-                pollJob();
+                setPreviewTarget(null);
+                setPreviewUrl(null);
+                refreshJob();
             })
             .catch((error) => {
                 if (error?.response?.status === 409) {
@@ -115,27 +180,51 @@ export default () => {
                 } else {
                     addError({ key: 'modpacks', message: httpErrorToHuman(error) });
                 }
+            })
+            .then(() => setInstallingFinal(false));
+    };
+
+    const uninstall = () => {
+        clearFlashes('modpacks');
+        // No confirmation dialog component is confirmed available in this
+        // standalone repo (it doesn't include Pterodactyl core) - fall back
+        // to window.confirm rather than assume one.
+        if (!window.confirm('Uninstall this modpack? Files it added will be removed and anything it overwrote will be restored.')) {
+            return;
+        }
+
+        http.post(`${base}/servers/${uuid}/install/uninstall`)
+            .then(() => refreshJob())
+            .catch((error) => {
+                if (error?.response?.status === 409) {
+                    const reason = error?.response?.data?.error;
+                    addError({
+                        key: 'modpacks',
+                        message: reason === 'nothing_installed' ? 'Nothing is currently installed.' : 'An operation is already in progress for this server.',
+                    });
+                } else {
+                    addError({ key: 'modpacks', message: httpErrorToHuman(error) });
+                }
             });
     };
 
-    const pollJob = () => {
-        http.get(`${base}/servers/${uuid}/install/latest`)
-            .then(({ data }) => {
-                setJob(data);
+    const rollback = (targetJobId: number) => {
+        clearFlashes('modpacks');
+        setRollbackBusy(true);
 
-                if (data && ACTIVE_STATUSES.includes(data.status)) {
-                    pollRef.current = window.setTimeout(pollJob, 3000);
+        http.post(`${base}/servers/${uuid}/install/rollback`, { target_job_id: targetJobId })
+            .then(() => refreshJob())
+            .catch((error) => {
+                if (error?.response?.status === 422) {
+                    addError({ key: 'modpacks', message: 'That install is no longer a valid rollback target.' });
+                } else if (error?.response?.status === 409) {
+                    addError({ key: 'modpacks', message: 'An operation is already in progress for this server.' });
+                } else {
+                    addError({ key: 'modpacks', message: httpErrorToHuman(error) });
                 }
             })
-            .catch(() => undefined);
+            .then(() => setRollbackBusy(false));
     };
-
-    useEffect(() => {
-        pollJob();
-        return () => {
-            if (pollRef.current) window.clearTimeout(pollRef.current);
-        };
-    }, []);
 
     return (
         <ServerContentBlock title={'Modpacks'}>
@@ -150,13 +239,34 @@ export default () => {
                         Modpack installer is not configured yet. Ask an administrator to set a CurseForge API key in the panel&apos;s
                         admin &rarr; Extensions &rarr; Modpack Installer settings.
                     </p>
+                ) : previewTarget ? (
+                    previewJob && previewJob.status === 'completed' && previewJob.preview_result ? (
+                        <ModExclusionList
+                            entries={previewJob.preview_result}
+                            installing={installingFinal}
+                            onConfirm={confirmInstall}
+                            onCancel={cancelPreview}
+                        />
+                    ) : previewJob && previewJob.status === 'failed' ? (
+                        <div>
+                            <p style={{ color: '#ef4444' }}>Could not resolve this modpack&apos;s mod list.</p>
+                            <button
+                                onClick={cancelPreview}
+                                style={{ background: '#374151', color: '#fff', border: 'none', borderRadius: '4px', padding: '0.5rem 1rem', cursor: 'pointer' }}
+                            >
+                                Back
+                            </button>
+                        </div>
+                    ) : (
+                        <Spinner centered />
+                    )
                 ) : selectedPack ? (
                     <ModpackDetail
                         pack={selectedPack}
                         files={files}
                         loading={filesLoading}
-                        disabled={!!job && ACTIVE_STATUSES.includes(job.status)}
-                        onInstall={install}
+                        disabled={isJobActive}
+                        onInstall={startPreview}
                         onBack={() => setSelectedPack(null)}
                     />
                 ) : (
@@ -205,6 +315,19 @@ export default () => {
                         )}
                     </>
                 )}
+
+                {job?.installed && !isJobActive && !previewTarget && (
+                    <div style={{ marginTop: '1rem' }}>
+                        <button
+                            onClick={uninstall}
+                            style={{ background: '#7f1d1d', color: '#fff', border: 'none', borderRadius: '4px', padding: '0.5rem 1rem', cursor: 'pointer' }}
+                        >
+                            Uninstall modpack
+                        </button>
+                    </div>
+                )}
+
+                <InstallHistory jobs={historyJobs} loading={historyLoading} busy={isJobActive || rollbackBusy} onRollback={rollback} />
             </Can>
         </ServerContentBlock>
     );

@@ -9,11 +9,15 @@ namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support;
  */
 class ModpackManifest
 {
-    /** @param int[] $modFileIds */
+    /**
+     * @param array<int, array{projectId: int, fileId: int}> $entries
+     * @param int[] $modFileIds
+     */
     private function __construct(
         public readonly ?string $minecraftVersion,
         public readonly ?string $modLoader,
         public readonly string $overridesFolder,
+        public readonly array $entries,
         public readonly array $modFileIds,
     ) {
     }
@@ -31,15 +35,21 @@ class ModpackManifest
             }
         }
 
-        $fileIds = array_values(array_filter(array_map(
-            static fn (array $entry) => isset($entry['fileID']) ? (int) $entry['fileID'] : null,
+        $entries = array_values(array_filter(array_map(
+            static fn (array $entry) => isset($entry['fileID']) ? [
+                'projectId' => isset($entry['projectID']) ? (int) $entry['projectID'] : null,
+                'fileId' => (int) $entry['fileID'],
+            ] : null,
             $manifest['files'] ?? [],
         )));
+
+        $fileIds = array_values(array_map(static fn (array $entry) => $entry['fileId'], $entries));
 
         return new self(
             minecraftVersion: $manifest['minecraft']['version'] ?? null,
             modLoader: $primaryLoader,
             overridesFolder: $manifest['overrides'] ?? 'overrides',
+            entries: $entries,
             modFileIds: $fileIds,
         );
     }

@@ -106,6 +106,27 @@ class ModpackManifestTest extends TestCase
         $this->assertSame([1001], $manifest->modFileIds);
     }
 
+    public function test_it_exposes_project_and_file_id_pairs_for_each_entry(): void
+    {
+        $manifest = ModpackManifest::fromArray($this->sampleManifest());
+
+        $this->assertSame([
+            ['projectId' => 111, 'fileId' => 1001],
+            ['projectId' => 222, 'fileId' => 1002],
+        ], $manifest->entries);
+    }
+
+    public function test_entries_omit_project_id_when_missing_but_keep_file_id(): void
+    {
+        $data = $this->sampleManifest();
+        $data['files'] = [['fileID' => 1001]];
+
+        $manifest = ModpackManifest::fromArray($data);
+
+        $this->assertSame([['projectId' => null, 'fileId' => 1001]], $manifest->entries);
+        $this->assertSame([1001], $manifest->modFileIds);
+    }
+
     public function test_from_json_parses_a_raw_manifest_string(): void
     {
         $manifest = ModpackManifest::fromJson(json_encode($this->sampleManifest()));
