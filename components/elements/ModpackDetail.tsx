@@ -11,7 +11,7 @@ export interface ModpackFile {
     changelog?: string | null;
 }
 
-const releaseLabel = (type: number) => (type === 1 ? 'Release' : type === 2 ? 'Beta' : 'Alpha');
+const releaseLabel = (type: number) => (type === 1 ? 'Release' : type === 2 ? 'Beta' : type === 3 ? 'Alpha' : 'Unknown');
 
 // CurseForge changelogs are author-authored HTML - never render third-party
 // HTML directly (XSS risk), so strip tags down to plain text instead. Loses
@@ -69,7 +69,7 @@ export default ({ pack, files, loading, disabled, onInstall, onBack, onFetchChan
             ) : (
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
-                        <tr style={{ textAlign: 'left', color: '#6c7383', fontSize: '0.8rem' }}>
+                        <tr style={{ textAlign: 'left', color: '#9aa1b1', fontSize: '0.8rem' }}>
                             <th style={{ padding: '0.5rem 0' }}>File</th>
                             <th>MC Version(s)</th>
                             <th>Type</th>

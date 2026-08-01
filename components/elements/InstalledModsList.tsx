@@ -36,7 +36,7 @@ export default ({ slots, loading, busy, onUninstall }: Props) => {
             ) : (
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
-                        <tr style={{ textAlign: 'left', color: '#6c7383', fontSize: '0.8rem' }}>
+                        <tr style={{ textAlign: 'left', color: '#9aa1b1', fontSize: '0.8rem' }}>
                             <th style={{ padding: '0.5rem 0' }}>Mod</th>
                             <th>Source</th>
                             <th>Status</th>
@@ -58,7 +58,7 @@ export default ({ slots, loading, busy, onUninstall }: Props) => {
                                             fontSize: '0.75rem',
                                         }}
                                     >
-                                        {slot.job?.status}
+                                        {slot.job?.status ?? 'unknown'}
                                     </span>
                                     {slot.job?.has_file_errors && (
                                         <span style={{ color: warningColor, fontSize: '0.7rem', marginLeft: '0.4rem' }}>errors</span>

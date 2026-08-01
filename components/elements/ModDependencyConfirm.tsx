@@ -77,7 +77,7 @@ export default ({ dependencies, installing, onConfirm, onCancel }: Props) => {
                             onChange={() => toggle(dep.source_project_id)}
                         />
                         <span style={{ color: '#fff' }}>{dep.display_name}</span>
-                        <span style={{ color: '#6c7383', fontSize: '0.7rem' }}>optional</span>
+                        <span style={{ color: '#9aa1b1', fontSize: '0.7rem' }}>optional</span>
                         {!dep.version_verified && (
                             <span style={{ color: '#eab308', fontSize: '0.7rem' }}>(compatibility not verified)</span>
                         )}

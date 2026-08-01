@@ -34,7 +34,7 @@ export default ({ jobs, loading, busy, onRollback }: Props) => (
         ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
-                    <tr style={{ textAlign: 'left', color: '#6c7383', fontSize: '0.8rem' }}>
+                    <tr style={{ textAlign: 'left', color: '#9aa1b1', fontSize: '0.8rem' }}>
                         <th style={{ padding: '0.5rem 0' }}>Type</th>
                         <th>Modpack</th>
                         <th>MC / Loader</th>

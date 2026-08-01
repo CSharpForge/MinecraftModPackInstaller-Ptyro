@@ -87,7 +87,7 @@ export default ({ entries, installing, compatibility, onConfirm, onCancel }: Pro
                     >
                         <input type="checkbox" checked={!excluded.has(entry.fileId)} onChange={() => toggle(entry.fileId)} />
                         <span style={{ color: '#fff' }}>{entry.displayName}</span>
-                        {entry.fileName && <span style={{ color: '#6c7383', fontSize: '0.75rem' }}>({entry.fileName})</span>}
+                        {entry.fileName && <span style={{ color: '#9aa1b1', fontSize: '0.75rem' }}>({entry.fileName})</span>}
                     </label>
                 ))}
             </div>
@@ -95,6 +95,7 @@ export default ({ entries, installing, compatibility, onConfirm, onCancel }: Pro
             <button
                 disabled={!canInstall}
                 onClick={() => onConfirm(Array.from(excluded))}
+                title={isMismatch && !acknowledged ? "Check 'Install anyway' above to continue despite the compatibility warning." : undefined}
                 style={{
                     background: canInstall ? '#2563eb' : '#2a2e3f',
                     color: '#fff',
