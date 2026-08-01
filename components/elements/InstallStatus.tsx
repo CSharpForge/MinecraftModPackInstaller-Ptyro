@@ -19,19 +19,39 @@ export interface InstallJobStatus {
     installed?: boolean;
 }
 
-export default ({ job }: { job: InstallJobStatus }) => (
+export default ({ job, onClose }: { job: InstallJobStatus; onClose?: () => void }) => (
     <div style={{ background: '#1a1e2e', border: '1px solid #2a2e3f', borderRadius: '4px', padding: '1rem', marginBottom: '1rem' }}>
-        <p style={{ margin: 0, color: '#fff', fontWeight: 600 }}>
-            {jobTypeLabel[job.job_type] ?? 'Modpack'}: {job.modpack_name ?? 'Modpack install'}{' '}
-            <span style={{ color: statusColor[job.status] ?? '#9aa1b1', textTransform: 'uppercase', fontSize: '0.75rem' }}>
-                {job.status}
-            </span>
-            {job.has_file_errors && (
-                <span style={{ color: '#eab308', fontSize: '0.75rem', marginLeft: '0.5rem' }}>
-                    some files were skipped
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <p style={{ margin: 0, color: '#fff', fontWeight: 600 }}>
+                {jobTypeLabel[job.job_type] ?? 'Modpack'}: {job.modpack_name ?? 'Modpack install'}{' '}
+                <span style={{ color: statusColor[job.status] ?? '#9aa1b1', textTransform: 'uppercase', fontSize: '0.75rem' }}>
+                    {job.status}
                 </span>
+                {job.has_file_errors && (
+                    <span style={{ color: '#eab308', fontSize: '0.75rem', marginLeft: '0.5rem' }}>
+                        some files were skipped
+                    </span>
+                )}
+            </p>
+            {onClose && (
+                <button
+                    onClick={onClose}
+                    aria-label={'Dismiss'}
+                    style={{
+                        background: 'none',
+                        border: 'none',
+                        color: '#9aa1b1',
+                        cursor: 'pointer',
+                        fontSize: '1rem',
+                        lineHeight: 1,
+                        padding: 0,
+                        marginLeft: '0.75rem',
+                    }}
+                >
+                    &times;
+                </button>
             )}
-        </p>
+        </div>
         {(job.minecraft_version || job.mod_loader) && (
             <p style={{ margin: '0.25rem 0', color: '#9aa1b1', fontSize: '0.85rem' }}>
                 Minecraft {job.minecraft_version ?? '?'} / {job.mod_loader ?? '?'}

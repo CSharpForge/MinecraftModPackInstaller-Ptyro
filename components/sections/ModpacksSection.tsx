@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ServerContext } from '@/state/server';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import Spinner from '@/components/elements/Spinner';
@@ -50,6 +50,39 @@ export default () => {
     const [previewJob] = useJobPoll<InstallJobStatus>(previewUrl);
 
     const isJobActive = !!job && ACTIVE_STATUSES.includes(job.status);
+
+    const dismissedJobKey = `modpackinstaller:dismissedJob:${uuid}`;
+    const [dismissedJobId, setDismissedJobId] = useState<number | null>(() => {
+        try {
+            const raw = sessionStorage.getItem(dismissedJobKey);
+            return raw ? Number(raw) : null;
+        } catch {
+            return null;
+        }
+    });
+    const jobRef = useRef(job);
+    jobRef.current = job;
+
+    const dismissJob = (jobId: number) => {
+        setDismissedJobId(jobId);
+        try {
+            sessionStorage.setItem(dismissedJobKey, String(jobId));
+        } catch {
+            // ignore storage errors (e.g. private browsing)
+        }
+    };
+
+    useEffect(() => {
+        return () => {
+            const lastJob = jobRef.current;
+            if (lastJob && !ACTIVE_STATUSES.includes(lastJob.status)) {
+                dismissJob(lastJob.id);
+            }
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const visibleJob = job && job.id !== dismissedJobId ? job : null;
 
     const loadHistory = () => {
         setHistoryLoading(true);
@@ -304,7 +337,7 @@ export default () => {
 
     return (
         <ServerContentBlock title={'Modpacks'} showFlashKey={'modpacks'}>
-            {job && <InstallStatus job={job} />}
+            {visibleJob && <InstallStatus job={visibleJob} onClose={() => dismissJob(visibleJob.id)} />}
 
             <Can
                 action={'settings.reinstall'}
