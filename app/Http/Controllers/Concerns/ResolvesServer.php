@@ -5,29 +5,20 @@ namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Contro
 use Pterodactyl\Models\Server;
 use Illuminate\Http\Request;
 use Pterodactyl\Models\Permission;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 trait ResolvesServer
 {
     /**
-     * Resolve the {server} route parameter (uuid or 8-char uuidShort) to a
-     * Server model and confirm the requesting user is allowed to reinstall it.
+     * Confirm the requesting user is allowed to reinstall this server.
      *
-     * Blueprint's client router does not sit behind Pterodactyl's own
-     * server-ownership middleware, so this is done by hand here rather than
-     * relying on implicit route-model-binding/middleware.
+     * The {server} route parameter is already resolved to a Server model by
+     * Pterodactyl's own client-API route binding (confirmed empirically -
+     * Blueprint's client router shares it), so there's no need to look it up
+     * by hand here - only the authorization check is ours to do.
      */
-    protected function resolveAuthorizedServer(Request $request, string $identifier): Server
+    protected function authorizeServer(Request $request, Server $server): Server
     {
-        $server = Server::query()
-            ->where(strlen($identifier) === 8 ? 'uuidShort' : 'uuid', $identifier)
-            ->first();
-
-        if (!$server) {
-            throw new NotFoundHttpException('No such server.');
-        }
-
         if (!$request->user()->can(Permission::ACTION_SETTINGS_REINSTALL, $server)) {
             throw new AccessDeniedHttpException('You do not have permission to install a modpack on this server.');
         }

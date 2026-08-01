@@ -2,6 +2,7 @@
 
 namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers;
 
+use Pterodactyl\Models\Server;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Pterodactyl\Http\Controllers\Controller;
@@ -13,9 +14,9 @@ class InstallController extends Controller
 {
     use ResolvesServer;
 
-    public function store(Request $request, string $server): JsonResponse
+    public function store(Request $request, Server $server): JsonResponse
     {
-        $server = $this->resolveAuthorizedServer($request, $server);
+        $server = $this->authorizeServer($request, $server);
 
         $data = $request->validate([
             'mod_id' => 'required|integer',
@@ -48,9 +49,9 @@ class InstallController extends Controller
         return new JsonResponse(['id' => $job->id, 'status' => $job->status], 202);
     }
 
-    public function status(Request $request, string $server, int $jobId): JsonResponse
+    public function status(Request $request, Server $server, int $jobId): JsonResponse
     {
-        $server = $this->resolveAuthorizedServer($request, $server);
+        $server = $this->authorizeServer($request, $server);
 
         $job = ModpackInstallJob::query()->where('server_id', $server->id)->findOrFail($jobId);
 
@@ -65,9 +66,9 @@ class InstallController extends Controller
         ]);
     }
 
-    public function latest(Request $request, string $server): JsonResponse
+    public function latest(Request $request, Server $server): JsonResponse
     {
-        $server = $this->resolveAuthorizedServer($request, $server);
+        $server = $this->authorizeServer($request, $server);
 
         $job = ModpackInstallJob::query()
             ->where('server_id', $server->id)
