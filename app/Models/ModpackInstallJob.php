@@ -42,15 +42,35 @@ class ModpackInstallJob extends Model
     public const TYPE_ROLLBACK = 'rollback';
     public const TYPE_PREVIEW = 'preview';
 
+    /** Individual mod (not modpack) operations - see ModInstallState/InstallSingleModJob/UninstallSingleModJob. */
+    public const TYPE_MOD_INSTALL = 'mod_install';
+    public const TYPE_MOD_UPDATE = 'mod_update';
+    public const TYPE_MOD_UNINSTALL = 'mod_uninstall';
+
     public const SOURCE_CURSEFORGE = 'curseforge';
     public const SOURCE_MODRINTH = 'modrinth';
 
-    /** Job types that touch server files and must be mutually exclusive per server. */
+    /**
+     * Job types that touch server files and must be mutually exclusive per
+     * server. Deliberately server-wide (not per-mod-slot) even for the mod_*
+     * types - concurrent modpack and individual-mod writes could otherwise
+     * race against the same mods/ directory over Wings.
+     */
     public const ACTIVE_OPERATION_TYPES = [
         self::TYPE_INSTALL,
         self::TYPE_UPDATE,
         self::TYPE_UNINSTALL,
         self::TYPE_ROLLBACK,
+        self::TYPE_MOD_INSTALL,
+        self::TYPE_MOD_UPDATE,
+        self::TYPE_MOD_UNINSTALL,
+    ];
+
+    /** Job types that represent an individual mod operation, not a full modpack. */
+    public const MOD_OPERATION_TYPES = [
+        self::TYPE_MOD_INSTALL,
+        self::TYPE_MOD_UPDATE,
+        self::TYPE_MOD_UNINSTALL,
     ];
 
     protected $table = 'modpack_install_jobs';

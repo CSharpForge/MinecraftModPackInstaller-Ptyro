@@ -60,6 +60,26 @@ class SearchController extends Controller
     }
 
     /**
+     * Search individual mods (not modpacks) - used by the Mods tab. Shares
+     * lookupById()/files() with the modpack flow unchanged, since those
+     * endpoints resolve by raw project/file ID regardless of category.
+     */
+    public function searchMods(Request $request): JsonResponse
+    {
+        $client = $this->client();
+
+        if (!$client->hasApiKey()) {
+            return new JsonResponse(['error' => 'no_api_key'], 409);
+        }
+
+        return $this->guarded(fn () => $client->searchMods(
+            (string) $request->query('query', ''),
+            (int) $request->query('index', 0),
+            (int) $request->query('pageSize', 20),
+        ));
+    }
+
+    /**
      * Look up a single modpack by its CurseForge project ID. This is the
      * fallback path for keys that can't use /mods/search.
      */

@@ -23,6 +23,9 @@ class CurseForgeClient
     /** The "Modpacks" category (classId) under Minecraft. */
     public const CLASS_ID_MODPACKS = 4471;
 
+    /** The "Mods" category (classId) under Minecraft - for individual mod search, not modpacks. */
+    public const CLASS_ID_MODS = 6;
+
     /** Transient failures worth a retry: connection errors and 429/5xx. A 4xx (bad key, not found) never is. */
     private const RETRYABLE_STATUSES = [429, 500, 502, 503, 504];
 
@@ -63,6 +66,26 @@ class CurseForgeClient
         $response = $this->client()->get('/mods/search', array_filter([
             'gameId' => self::GAME_ID_MINECRAFT,
             'classId' => self::CLASS_ID_MODPACKS,
+            'searchFilter' => $searchFilter ?: null,
+            'sortField' => 2, // Popularity
+            'sortOrder' => 'desc',
+            'index' => $index,
+            'pageSize' => min($pageSize, 50),
+        ]));
+
+        $response->throw();
+
+        return $response->json();
+    }
+
+    /**
+     * Search individual Minecraft mods (not modpacks) - used by the Mods tab.
+     */
+    public function searchMods(string $searchFilter = '', int $index = 0, int $pageSize = 20): array
+    {
+        $response = $this->client()->get('/mods/search', array_filter([
+            'gameId' => self::GAME_ID_MINECRAFT,
+            'classId' => self::CLASS_ID_MODS,
             'searchFilter' => $searchFilter ?: null,
             'sortField' => 2, // Popularity
             'sortOrder' => 'desc',

@@ -72,6 +72,23 @@ class ModrinthClient
     }
 
     /**
+     * Search individual Minecraft mods (not modpacks) - used by the Mods tab.
+     */
+    public function searchMods(string $query = '', int $offset = 0, int $limit = 20): array
+    {
+        $response = $this->client()->get('/search', array_filter([
+            'query' => $query ?: null,
+            'facets' => json_encode([['project_type:mod']]),
+            'offset' => $offset,
+            'limit' => min($limit, 50),
+        ]));
+
+        $response->throw();
+
+        return $response->json();
+    }
+
+    /**
      * Look up a single project by its ID or slug.
      */
     public function getProject(string $idOrSlug): array

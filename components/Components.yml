@@ -1,3 +1,4 @@
 Navigation:
   Routes:
     - { Name: "Modpacks", Path: "/modpacks", Type: "server", Component: "sections/ModpacksSection", AdminOnly: "false" }
+    - { Name: "Mods", Path: "/mods", Type: "server", Component: "sections/ModsSection", AdminOnly: "false" }

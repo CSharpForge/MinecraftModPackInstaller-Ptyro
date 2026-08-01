@@ -4,12 +4,15 @@ use Illuminate\Support\Facades\Route;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\SearchController;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\ModrinthSearchController;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\InstallController;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\ModController;
 
 Route::get('/search', [SearchController::class, 'search']);
+Route::get('/search/mods', [SearchController::class, 'searchMods']);
 Route::get('/mods/{modId}/files', [SearchController::class, 'files']);
 Route::get('/mods/{modId}', [SearchController::class, 'lookupById']);
 
 Route::get('/modrinth/search', [ModrinthSearchController::class, 'search']);
+Route::get('/modrinth/search/mods', [ModrinthSearchController::class, 'searchMods']);
 Route::get('/modrinth/projects/{idOrSlug}/versions', [ModrinthSearchController::class, 'versions']);
 Route::get('/modrinth/projects/{idOrSlug}', [ModrinthSearchController::class, 'lookup']);
 
@@ -20,3 +23,9 @@ Route::post('/servers/{server}/install/rollback', [InstallController::class, 'ro
 Route::get('/servers/{server}/install/history', [InstallController::class, 'history']);
 Route::get('/servers/{server}/install/latest', [InstallController::class, 'latest']);
 Route::get('/servers/{server}/install/{jobId}', [InstallController::class, 'status']);
+
+Route::post('/servers/{server}/mods', [ModController::class, 'store']);
+Route::post('/servers/{server}/mods/uninstall', [ModController::class, 'uninstall']);
+Route::get('/servers/{server}/mods/history', [ModController::class, 'history']);
+Route::get('/servers/{server}/mods/latest', [ModController::class, 'latest']);
+Route::get('/servers/{server}/mods/{jobId}', [ModController::class, 'status']);

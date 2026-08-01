@@ -68,6 +68,28 @@ class ModrinthSearchController extends Controller
         });
     }
 
+    /**
+     * Search individual mods (not modpacks) - used by the Mods tab. Shares
+     * lookup()/versions() with the modpack flow unchanged, since those
+     * endpoints resolve by raw project ID/slug regardless of category.
+     */
+    public function searchMods(Request $request): JsonResponse
+    {
+        if (!$this->enabled()) {
+            return new JsonResponse(['error' => 'modrinth_disabled'], 409);
+        }
+
+        return $this->guarded(function () use ($request) {
+            $result = $this->client()->searchMods(
+                (string) $request->query('query', ''),
+                (int) $request->query('index', 0),
+                (int) $request->query('pageSize', 20),
+            );
+
+            return ['data' => array_map(self::normalizeHit(...), $result['hits'] ?? [])];
+        });
+    }
+
     public function lookup(string $idOrSlug): JsonResponse
     {
         if (!$this->enabled()) {
