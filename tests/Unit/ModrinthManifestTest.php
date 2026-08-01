@@ -87,13 +87,18 @@ class ModrinthManifestTest extends TestCase
 
     public function test_it_skips_files_missing_a_download_url_or_path(): void
     {
-        $manifest = ModrinthManifest::fromArray($this->sampleManifest([
-            'files' => [
-                ['path' => 'mods/valid.jar', 'downloads' => ['https://example.com/valid.jar'], 'hashes' => []],
-                ['path' => 'mods/no-download.jar', 'downloads' => [], 'hashes' => []],
-                ['downloads' => ['https://example.com/no-path.jar'], 'hashes' => []],
-            ],
-        ]));
+        // Assign 'files' directly rather than via sampleManifest()'s $overrides -
+        // array_replace_recursive merges list arrays by index, so passing a
+        // shorter/different 'files' list through $overrides would merge with
+        // the base sample's entries instead of replacing them.
+        $data = $this->sampleManifest();
+        $data['files'] = [
+            ['path' => 'mods/valid.jar', 'downloads' => ['https://example.com/valid.jar'], 'hashes' => []],
+            ['path' => 'mods/no-download.jar', 'downloads' => [], 'hashes' => []],
+            ['downloads' => ['https://example.com/no-path.jar'], 'hashes' => []],
+        ];
+
+        $manifest = ModrinthManifest::fromArray($data);
 
         $this->assertCount(1, $manifest->mods);
         $this->assertSame('valid.jar', $manifest->mods[0]->fileName);
