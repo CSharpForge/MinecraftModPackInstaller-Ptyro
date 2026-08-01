@@ -201,7 +201,7 @@ export default () => {
     };
 
     return (
-        <ServerContentBlock title={'Mods'}>
+        <ServerContentBlock title={'Mods'} showFlashKey={'mods'}>
             <Can
                 action={'settings.reinstall'}
                 renderOnError={<p style={{ color: '#9aa1b1' }}>You do not have permission to install mods on this server.</p>}

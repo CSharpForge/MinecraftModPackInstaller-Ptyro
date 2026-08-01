@@ -303,7 +303,7 @@ export default () => {
     };
 
     return (
-        <ServerContentBlock title={'Modpacks'}>
+        <ServerContentBlock title={'Modpacks'} showFlashKey={'modpacks'}>
             {job && <InstallStatus job={job} />}
 
             <Can
