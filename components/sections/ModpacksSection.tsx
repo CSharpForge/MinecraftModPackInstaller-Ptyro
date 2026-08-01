@@ -13,8 +13,7 @@ import ModExclusionList from '../elements/ModExclusionList';
 import InstallHistory, { HistoryJob } from '../elements/InstallHistory';
 import useJobPoll from '../hooks/useJobPoll';
 import { SOURCES, MODPACK_SOURCES } from '../util/sources';
-
-const ACTIVE_STATUSES = ['pending', 'downloading', 'installing'];
+import { ACTIVE_STATUSES } from '../util/jobStatus';
 
 export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
