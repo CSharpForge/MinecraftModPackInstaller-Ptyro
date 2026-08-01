@@ -150,7 +150,9 @@ class CurseForgeClientTest extends HttpFacadeTestCase
         try {
             (new CurseForgeClient('secret-key'))->searchModpacks();
         } finally {
-            Http::assertSentCount(4); // 1 initial attempt + 3 retries
+            // Laravel's retry() takes a total attempt count, not a number of
+            // *additional* retries - retry(3, ...) is 3 attempts total.
+            Http::assertSentCount(3);
         }
     }
 }

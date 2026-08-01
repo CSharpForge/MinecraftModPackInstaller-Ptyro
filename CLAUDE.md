@@ -43,16 +43,26 @@ This repo *is* the extension's `dashboard.components`/`admin`/`requests.app`/etc
 
 Dev/test panel: `192.168.0.250` (Pterodactyl + Wings, Blueprint framework installed, developer mode enabled). Pterodactyl lives at `/var/www/pterodactyl`.
 
-Deploy loop:
-1. `tar` up `admin app components database routers conf.yml` (leave out `tests/`, `composer.*`, `phpunit.xml` — Blueprint ignores stray files but no need to ship them), scp to the panel, extract into `/var/www/pterodactyl/.blueprint/dev/` (wipe everything there except the `.dist` symlink dir first).
-2. Run `sudo blueprint -build` on the panel. This re-runs webpack for the whole panel frontend (~1–2 min) every time, even for PHP-only changes — that's Blueprint's own behavior, not something to optimize around.
-3. Verify: `php -l` every installed `*.php` under `.blueprint/extensions/modpackinstaller/app/` and `app/Http/Controllers/Admin/Extensions/modpackinstaller/`, and `php artisan route:list | grep modpackinstaller` to confirm routes registered with the correct namespace.
+Deploy loop (fully scripted, see exact commands below):
+1. Build the tarball from repo root: `tar -czf /tmp/modpackinstaller-build.tar.gz admin app components database routers conf.yml` (leave out `tests/`, `composer.*`, `phpunit.xml` — Blueprint ignores stray files but no need to ship them).
+2. `scp /tmp/modpackinstaller-build.tar.gz modpackinstaller-panel:/tmp/modpackinstaller-build.tar.gz`.
+3. `ssh modpackinstaller-panel "sudo -n /usr/local/bin/modpackinstaller-deploy.sh /tmp/modpackinstaller-build.tar.gz"` — wipes `/var/www/pterodactyl/.blueprint/dev/` except the `.dist` symlink dir, extracts the tarball, chowns to `www-data:www-data`.
+4. `ssh modpackinstaller-panel "sudo -n /usr/local/bin/blueprint -build"`. Re-runs webpack for the whole panel frontend (~1–2 min) every time, even for PHP-only changes — that's Blueprint's own behavior, not something to optimize around. Also re-runs pending migrations against the real panel DB (this is where the extension's migrations actually get exercised against Pterodactyl's schema/FKs, not just written).
+5. Verify: `php -l` every installed `*.php` under `.blueprint/extensions/modpackinstaller/app/` and `app/Http/Controllers/Admin/Extensions/modpackinstaller/`, and `php artisan route:list | grep modpackinstaller` to confirm routes registered with the correct namespace.
 
-### Auto-deploy policy
+### Auto-test policy (runs after every deploy)
 
-After every change (on top of the commit/push in "Git workflow" above), also run the deploy loop above against the dev panel automatically — don't wait to be asked, and don't treat it as optional just because a change looks PHP- or frontend-only.
+This sandbox has no local `php`/`composer` — the panel does, so that's where the standalone `tests/` suite (see "Running tests" below) actually gets executed, not locally.
 
-SSH access is configured as of 2026-08-01: `ssh modpackinstaller-panel` (a `Host` alias in `~/.ssh/config`) connects as user `pt` on `192.168.0.250` using a dedicated key (`~/.ssh/id_ed25519_modpackinstaller_deploy`, not shared with any other host). `pt` also has a narrowly-scoped passwordless-sudo grant, `/etc/sudoers.d/modpackinstaller-deploy` (`pt ALL=(ALL) NOPASSWD: /usr/local/bin/blueprint`) — only that one binary, not general sudo — which is what lets step 2 of the deploy loop (`sudo blueprint -build`) run non-interactively. If a fresh environment doesn't have this key/config (e.g. a new sandbox), say so explicitly and ask how to authenticate rather than silently skipping the deploy or reporting the change as fully done — don't try to recreate this setup by guessing at credentials.
+1. `tar -czf /tmp/modpackinstaller-tests.tar.gz app tests composer.json composer.lock phpunit.xml`, scp to the panel, extract into a reusable staging dir: `ssh modpackinstaller-panel "rm -rf /tmp/mpi-tests && mkdir -p /tmp/mpi-tests && tar -xzf /tmp/modpackinstaller-tests.tar.gz -C /tmp/mpi-tests"`.
+2. `ssh modpackinstaller-panel "cd /tmp/mpi-tests && composer install --no-interaction"` — only needs re-running if `composer.json`/`composer.lock` changed; otherwise just overwrite the changed files under `/tmp/mpi-tests` (scp individual files) and skip straight to step 3 to save the ~15s install.
+3. `ssh modpackinstaller-panel "cd /tmp/mpi-tests && vendor/bin/phpunit --testdox"`. A failure here is a real bug, not a sandbox limitation — this actually runs against real PHP 8.3/Composer, unlike any local syntax-only checking.
+
+### Auto-deploy & auto-test policy
+
+After every change (on top of the commit/push in "Git workflow" above): deploy (steps 1–5 of the deploy loop) and then run the test suite (the 3 steps above) against the dev panel automatically — don't wait to be asked, and don't treat either as optional just because a change looks PHP- or frontend-only, or "obviously correct."
+
+SSH access is configured as of 2026-08-01: `ssh modpackinstaller-panel` (a `Host` alias in `~/.ssh/config`) connects as user `pt` on `192.168.0.250` using a dedicated key (`~/.ssh/id_ed25519_modpackinstaller_deploy`, not shared with any other host). `pt` also has a narrowly-scoped passwordless-sudo grant, `/etc/sudoers.d/modpackinstaller-deploy`, covering exactly two commands — `/usr/local/bin/blueprint` and `/usr/local/bin/modpackinstaller-deploy.sh` (a root-owned script that only ever touches `/var/www/pterodactyl/.blueprint/dev/`, given a tarball path under `/tmp/` as its one argument) — not general sudo. `pt` is *not* in the `www-data` group and can't write into `.blueprint/dev/` directly; that's why the wipe+extract has to go through the sudo'd script rather than plain `rm`/`tar` as `pt`. If a fresh environment doesn't have this key/config (e.g. a new sandbox), say so explicitly and ask how to authenticate rather than silently skipping the deploy/test or reporting the change as fully done — don't try to recreate this setup by guessing at credentials.
 
 ## Known gotchas (already hit, already fixed — don't re-debug these)
 
