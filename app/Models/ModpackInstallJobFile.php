@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One row per file a ModpackInstallJob wrote or deleted on the server -
- * this ledger is what makes update/uninstall/rollback possible, since
+ * this ledger is what makes update/uninstall possible, since
  * nothing else records what an install actually touched.
  *
  * @property int $id

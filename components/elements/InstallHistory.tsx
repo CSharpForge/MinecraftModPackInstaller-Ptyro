@@ -3,8 +3,7 @@ import { statusColor, jobTypeLabel, warningColor } from '../util/statusColor';
 
 export interface HistoryJob {
     id: number;
-    job_type: 'install' | 'update' | 'uninstall' | 'rollback' | 'preview' | 'mod_install' | 'mod_update' | 'mod_uninstall';
-    target_job_id: number | null;
+    job_type: 'install' | 'update' | 'uninstall' | 'preview' | 'mod_install' | 'mod_update' | 'mod_uninstall';
     status: 'pending' | 'downloading' | 'installing' | 'completed' | 'failed';
     modpack_name: string | null;
     file_name: string | null;
@@ -17,13 +16,9 @@ export interface HistoryJob {
 interface Props {
     jobs: HistoryJob[];
     loading: boolean;
-    busy: boolean;
-    onRollback: (jobId: number) => void;
 }
 
-const canRollbackTo = (job: HistoryJob) => job.status === 'completed' && (job.job_type === 'install' || job.job_type === 'update');
-
-export default ({ jobs, loading, busy, onRollback }: Props) => (
+export default ({ jobs, loading }: Props) => (
     <div style={{ marginTop: '1.5rem' }}>
         <h3 style={{ color: '#fff', marginBottom: '0.5rem' }}>Install history</h3>
 
@@ -40,7 +35,6 @@ export default ({ jobs, loading, busy, onRollback }: Props) => (
                         <th>Modpack</th>
                         <th>MC / Loader</th>
                         <th>Status</th>
-                        <th />
                     </tr>
                 </thead>
                 <tbody>
@@ -56,25 +50,6 @@ export default ({ jobs, loading, busy, onRollback }: Props) => (
                                     {job.status}
                                 </span>
                                 {job.has_file_errors && <span style={{ color: warningColor, fontSize: '0.7rem', marginLeft: '0.4rem' }}>errors</span>}
-                            </td>
-                            <td style={{ textAlign: 'right' }}>
-                                {canRollbackTo(job) && (
-                                    <button
-                                        disabled={busy}
-                                        onClick={() => onRollback(job.id)}
-                                        style={{
-                                            background: busy ? '#2a2e3f' : '#374151',
-                                            color: '#fff',
-                                            border: 'none',
-                                            borderRadius: '4px',
-                                            padding: '0.3rem 0.7rem',
-                                            fontSize: '0.75rem',
-                                            cursor: busy ? 'not-allowed' : 'pointer',
-                                        }}
-                                    >
-                                        Rollback to this
-                                    </button>
-                                )}
                             </td>
                         </tr>
                     ))}

@@ -21,8 +21,7 @@ use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\JobUndoE
  *
  * Deliberately does NOT trigger ReinstallServerService afterward - going
  * back to "no modpack" shouldn't force another egg install pass the user
- * didn't ask for (unlike RollbackModpackJob, whose end state is still "a
- * modpack is installed").
+ * didn't ask for.
  */
 class UninstallModpackJob implements ShouldQueue
 {

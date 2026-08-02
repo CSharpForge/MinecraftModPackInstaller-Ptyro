@@ -11,7 +11,7 @@ import { ACTIVE_STATUSES } from '../util/jobStatus';
  * Pass `null` to leave it idle.
  *
  * Returns [job, refresh] - call refresh() right after POSTing a new
- * install/update/uninstall/rollback against the same url (e.g. .../latest)
+ * install/update/uninstall against the same url (e.g. .../latest)
  * so the new job shows up immediately instead of waiting for the next
  * scheduled tick (which won't even be scheduled if the previous job had
  * already settled into a terminal status).

@@ -12,7 +12,6 @@ use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\InstallModpa
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\CleanupModpackBackupsJob;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\PreviewModpackJob;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\UninstallModpackJob;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\RollbackModpackJob;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\Concerns\ResolvesServer;
 use Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Client\BlueprintClientLibrary as BlueprintExtensionLibrary;
 
@@ -149,52 +148,6 @@ class InstallController extends Controller
         return new JsonResponse(['id' => $job->id, 'status' => $job->status], 202);
     }
 
-    public function rollback(Request $request, Server $server): JsonResponse
-    {
-        $server = $this->authorizeServer($request, $server);
-
-        $data = $request->validate([
-            'target_job_id' => 'required|integer',
-        ]);
-
-        if ($this->hasActiveOperation($server)) {
-            return new JsonResponse(['error' => 'install_in_progress'], 409);
-        }
-
-        /** @var ModpackInstallJob|null $target */
-        $target = ModpackInstallJob::query()
-            ->where('server_id', $server->id)
-            ->where('status', ModpackInstallJob::STATUS_COMPLETED)
-            ->whereIn('job_type', ModpackInstallJob::ACTIVE_OPERATION_TYPES)
-            ->find($data['target_job_id']);
-
-        $state = ModpackInstallState::forServer($server);
-
-        if (!$target || !$this->isReachableFromCurrent($state, $target->id)) {
-            return new JsonResponse(['error' => 'invalid_rollback_target'], 422);
-        }
-
-        $job = ModpackInstallJob::query()->create([
-            'server_id' => $server->id,
-            'user_id' => $request->user()->id,
-            'curseforge_mod_id' => $target->curseforge_mod_id,
-            'curseforge_file_id' => $target->curseforge_file_id,
-            'source' => $target->source,
-            'source_project_id' => $target->source_project_id,
-            'source_file_id' => $target->source_file_id,
-            'modpack_name' => $target->modpack_name,
-            'file_name' => $target->file_name,
-            'status' => ModpackInstallJob::STATUS_PENDING,
-            'job_type' => ModpackInstallJob::TYPE_ROLLBACK,
-            'previous_job_id' => $state->current_job_id,
-            'target_job_id' => $target->id,
-        ]);
-
-        RollbackModpackJob::dispatch($job->id);
-
-        return new JsonResponse(['id' => $job->id, 'status' => $job->status], 202);
-    }
-
     public function status(Request $request, Server $server, int $jobId): JsonResponse
     {
         $server = $this->authorizeServer($request, $server);
@@ -239,7 +192,6 @@ class InstallController extends Controller
             'data' => collect($jobs->items())->map(fn (ModpackInstallJob $job) => [
                 'id' => $job->id,
                 'job_type' => $job->job_type,
-                'target_job_id' => $job->target_job_id,
                 'status' => $job->status,
                 'modpack_name' => $job->modpack_name,
                 'file_name' => $job->file_name,
@@ -262,7 +214,6 @@ class InstallController extends Controller
         return [
             'id' => $job->id,
             'job_type' => $job->job_type,
-            'target_job_id' => $job->target_job_id,
             'status' => $job->status,
             'modpack_name' => $job->modpack_name,
             'file_name' => $job->file_name,
@@ -309,24 +260,4 @@ class InstallController extends Controller
             ->exists();
     }
 
-    private function isReachableFromCurrent(ModpackInstallState $state, int $targetJobId): bool
-    {
-        $current = $state->current_job_id;
-
-        while ($current !== null) {
-            if ($current === $targetJobId) {
-                return true;
-            }
-
-            $job = ModpackInstallJob::query()->find($current);
-
-            if (!$job) {
-                return false;
-            }
-
-            $current = $job->previous_job_id;
-        }
-
-        return false;
-    }
 }

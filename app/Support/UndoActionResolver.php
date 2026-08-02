@@ -4,7 +4,7 @@ namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support;
 
 /**
  * Pure decision logic for undoing a single tracked file change (a
- * ModpackInstallJobFile row) during uninstall/rollback. Framework-free on
+ * ModpackInstallJobFile row) during uninstall. Framework-free on
  * purpose, same as ModpackManifest, so it's unit testable without booting
  * Pterodactyl/Laravel/Wings.
  *

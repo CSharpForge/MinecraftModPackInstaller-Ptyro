@@ -7,8 +7,7 @@ import Spinner from '@/components/elements/Spinner';
 
 export interface InstallJobStatus {
     id: number;
-    job_type: 'install' | 'update' | 'uninstall' | 'rollback' | 'preview' | 'mod_install' | 'mod_update' | 'mod_uninstall';
-    target_job_id: number | null;
+    job_type: 'install' | 'update' | 'uninstall' | 'preview' | 'mod_install' | 'mod_update' | 'mod_uninstall';
     status: 'pending' | 'downloading' | 'installing' | 'completed' | 'failed';
     modpack_name: string | null;
     file_name: string | null;

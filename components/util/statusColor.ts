@@ -15,7 +15,6 @@ export const jobTypeLabel: Record<string, string> = {
     install: 'Install',
     update: 'Update',
     uninstall: 'Uninstall',
-    rollback: 'Rollback',
     preview: 'Preview',
     mod_install: 'Mod install',
     mod_update: 'Mod update',

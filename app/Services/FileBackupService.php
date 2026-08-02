@@ -9,7 +9,7 @@ use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackIns
 
 /**
  * Writes or deletes a single file on a server via Wings, but first reads
- * back whatever was already there so a later update/uninstall/rollback can
+ * back whatever was already there so a later update/uninstall can
  * restore it exactly - not just delete what a modpack added. Every
  * write/delete performed here is recorded as a ModpackInstallJobFile row;
  * that ledger is what makes undo possible.

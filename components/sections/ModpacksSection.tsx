@@ -46,7 +46,6 @@ export default () => {
 
     const [historyJobs, setHistoryJobs] = useState<HistoryJob[]>([]);
     const [historyLoading, setHistoryLoading] = useState(false);
-    const [rollbackBusy, setRollbackBusy] = useState(false);
     const [uninstallBusy, setUninstallBusy] = useState(false);
 
     const [job, refreshJob] = useJobPoll<InstallJobStatus>(`${base}/servers/${uuid}/install/latest`);
@@ -375,27 +374,6 @@ export default () => {
             .then(() => setUninstallBusy(false));
     };
 
-    const rollback = (targetJobId: number) => {
-        clearFlashes('modpacks');
-        if (!window.confirm('Roll back to this install? This will undo every change made after it and reinstall the server.')) {
-            return;
-        }
-        setRollbackBusy(true);
-
-        http.post(`${base}/servers/${uuid}/install/rollback`, { target_job_id: targetJobId })
-            .then(() => refreshJob())
-            .catch((error) => {
-                if (error?.response?.status === 422) {
-                    addError({ key: 'modpacks', message: 'That install is no longer a valid rollback target.' });
-                } else if (error?.response?.status === 409) {
-                    addError({ key: 'modpacks', message: 'An operation is already in progress for this server.' });
-                } else {
-                    addError({ key: 'modpacks', message: httpErrorToHuman(error) });
-                }
-            })
-            .then(() => setRollbackBusy(false));
-    };
-
     return (
         <ServerContentBlock title={'Modpacks'} showFlashKey={'modpacks'}>
             {visibleJob && <InstallStatus job={visibleJob} onClose={() => dismissJob(visibleJob.id)} />}
@@ -586,7 +564,7 @@ export default () => {
                     </div>
                 )}
 
-                <InstallHistory jobs={historyJobs} loading={historyLoading} busy={isJobActive || rollbackBusy || uninstallBusy} onRollback={rollback} />
+                <InstallHistory jobs={historyJobs} loading={historyLoading} />
             </Can>
         </ServerContentBlock>
     );

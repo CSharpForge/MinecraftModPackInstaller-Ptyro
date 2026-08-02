@@ -10,9 +10,9 @@ use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\UndoActio
 /**
  * Reverts one job's recorded file changes (delete what it created, restore
  * what it overwrote/removed) against a server over Wings. Used by both
- * UninstallModpackJob and RollbackModpackJob, which each replay a chain of
- * jobs in reverse via this executor - see the state-pointer model described
- * on ModpackInstallState.
+ * UninstallModpackJob and UninstallSingleModJob, which each replay a chain
+ * of jobs in reverse via this executor - see the state-pointer model
+ * described on ModpackInstallState.
  */
 class JobUndoExecutor
 {

@@ -181,7 +181,7 @@ class InstallModpackJob implements ShouldQueue
      * Writes every already-resolved mod entry to the server. For an update,
      * first removes any previously-installed mod jar that's no longer part
      * of the new set (backing it up first, in case of a later
-     * uninstall/rollback), then writes the new set - each write is itself
+     * uninstall), then writes the new set - each write is itself
      * backed up if it's overwriting something.
      *
      * A single mod failing to download/write is logged and skipped rather

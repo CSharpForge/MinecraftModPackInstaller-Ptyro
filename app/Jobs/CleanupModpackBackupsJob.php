@@ -13,8 +13,8 @@ use Illuminate\Foundation\Bus\Dispatchable;
  * older than a fixed horizon. A flat age-based sweep, not a
  * reference-counted/DAG-aware system - deliberately simple, since the
  * alternative (tracking exactly which backups are still a valid
- * rollback/uninstall target across branching history) is a lot of
- * complexity for a low-traffic, admin-facing extension. A rollback/uninstall
+ * uninstall target across branching history) is a lot of
+ * complexity for a low-traffic, admin-facing extension. An uninstall
  * that references a swept job's backup fails cleanly (missing file on disk)
  * rather than corrupting anything.
  *

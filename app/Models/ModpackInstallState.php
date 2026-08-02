@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Tracks, per server, which ModpackInstallJob (if any) reflects what is
  * currently installed. This pointer only ever advances when a job reaches
- * STATUS_COMPLETED (see InstallModpackJob/UninstallModpackJob/RollbackModpackJob)
+ * STATUS_COMPLETED (see InstallModpackJob/UninstallModpackJob)
  * - a failed operation never moves it, so it always reflects real server state.
  *
  * @property int $id

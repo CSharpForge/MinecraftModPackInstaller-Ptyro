@@ -22,7 +22,6 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $status
  * @property string $job_type
  * @property int|null $previous_job_id
- * @property int|null $target_job_id
  * @property array|null $excluded_file_ids
  * @property array|null $preview_result
  * @property bool $has_file_errors
@@ -39,7 +38,6 @@ class ModpackInstallJob extends Model
     public const TYPE_INSTALL = 'install';
     public const TYPE_UPDATE = 'update';
     public const TYPE_UNINSTALL = 'uninstall';
-    public const TYPE_ROLLBACK = 'rollback';
     public const TYPE_PREVIEW = 'preview';
 
     /** Individual mod (not modpack) operations - see ModInstallState/InstallSingleModJob/UninstallSingleModJob. */
@@ -70,7 +68,6 @@ class ModpackInstallJob extends Model
         self::TYPE_INSTALL,
         self::TYPE_UPDATE,
         self::TYPE_UNINSTALL,
-        self::TYPE_ROLLBACK,
         self::TYPE_MOD_INSTALL,
         self::TYPE_MOD_UPDATE,
         self::TYPE_MOD_UNINSTALL,
@@ -101,7 +98,6 @@ class ModpackInstallJob extends Model
         'status',
         'job_type',
         'previous_job_id',
-        'target_job_id',
         'excluded_file_ids',
         'preview_result',
         'has_file_errors',
@@ -110,7 +106,6 @@ class ModpackInstallJob extends Model
 
     protected $casts = [
         'previous_job_id' => 'integer',
-        'target_job_id' => 'integer',
         'excluded_file_ids' => 'array',
         'preview_result' => 'array',
         'egg_compatibility' => 'array',
@@ -125,11 +120,6 @@ class ModpackInstallJob extends Model
     public function previousJob()
     {
         return $this->belongsTo(self::class, 'previous_job_id');
-    }
-
-    public function targetJob()
-    {
-        return $this->belongsTo(self::class, 'target_job_id');
     }
 
     public function files()
