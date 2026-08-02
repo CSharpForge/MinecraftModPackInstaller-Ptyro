@@ -14,18 +14,19 @@ use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackIns
  * write/delete performed here is recorded as a ModpackInstallJobFile row;
  * that ledger is what makes undo possible.
  *
- * NOTE: DaemonFileRepository is a real Pterodactyl core class not vendored
- * in this standalone repo, so the exact shape of a "file not found" failure
- * from getContent() can't be confirmed from source here. This class
- * deliberately avoids referencing any specific Wings/Guzzle exception class
- * name (a wrong guess would be a fatal "class not found" at deploy time)
- * and instead duck-types via getStatusCode() where available, falling back
- * to a message-text check. Verify this against a real server during the
- * Phase 1 deploy checkpoint (see CLAUDE.md deployment loop) with both a
- * pre-existing and a missing file.
+ * NOTE: confirmed live against this deployment's Wings (2026-08-01) that
+ * getContent()/getDirectory() both return a generic HTTP 500 - never 404 -
+ * for a path that doesn't exist, with no "not found" text in the message.
+ * There is no stat/exists endpoint, so existence is instead determined by
+ * walking the path from root via getDirectory() and looking for positive
+ * evidence (the segment actually listed) rather than inferring "missing"
+ * from any failed call - see resolveExistence().
  */
 class FileBackupService
 {
+    /** @var array<string, array{listing: ?array, ambiguous: bool, error: ?string}> */
+    private array $directoryListingCache = [];
+
     public function __construct(
         private string $backupStorageRoot,
         private int $maxBackupBytes,
@@ -50,6 +51,8 @@ class FileBackupService
         $read = $this->readExisting($fileRepository, $relativePath);
 
         if ($read['ambiguous']) {
+            $job->appendLog(sprintf('Could not confirm whether %s already existed: %s', $relativePath, $read['error'] ?? 'unknown error'));
+
             return false;
         }
 
@@ -58,6 +61,7 @@ class FileBackupService
             : ['path' => null, 'skippedReason' => null];
 
         $fileRepository->putContent($relativePath, $newContent);
+        $this->markCachedAsPresent($relativePath);
 
         ModpackInstallJobFile::query()->create([
             'modpack_install_job_id' => $job->id,
@@ -87,6 +91,8 @@ class FileBackupService
         $read = $this->readExisting($fileRepository, $relativePath);
 
         if ($read['ambiguous']) {
+            $job->appendLog(sprintf('Could not confirm whether %s already existed: %s', $relativePath, $read['error'] ?? 'unknown error'));
+
             return false;
         }
 
@@ -98,6 +104,7 @@ class FileBackupService
 
         $directory = dirname($relativePath);
         $fileRepository->deleteFiles($directory === '.' ? '/' : $directory, [basename($relativePath)]);
+        $this->markCachedAsAbsent($relativePath);
 
         ModpackInstallJobFile::query()->create([
             'modpack_install_job_id' => $job->id,
@@ -113,30 +120,168 @@ class FileBackupService
     }
 
     /**
-     * @return array{existed: ?bool, content: ?string, ambiguous: bool}
+     * @return array{existed: ?bool, content: ?string, ambiguous: bool, error: ?string}
      */
     private function readExisting(DaemonFileRepository $fileRepository, string $relativePath): array
     {
+        $existence = $this->resolveExistence($fileRepository, $relativePath);
+
+        if ($existence['ambiguous']) {
+            return ['existed' => null, 'content' => null, 'ambiguous' => true, 'error' => $existence['error']];
+        }
+
+        if (!$existence['existed']) {
+            return ['existed' => false, 'content' => null, 'ambiguous' => false, 'error' => null];
+        }
+
         try {
             $content = $fileRepository->getContent($relativePath);
 
-            return ['existed' => true, 'content' => $content, 'ambiguous' => false];
+            return ['existed' => true, 'content' => $content, 'ambiguous' => false, 'error' => null];
         } catch (Throwable $e) {
-            if ($this->isNotFound($e)) {
-                return ['existed' => false, 'content' => null, 'ambiguous' => false];
-            }
-
-            return ['existed' => null, 'content' => null, 'ambiguous' => true];
+            // Just confirmed present via a directory listing, yet the content
+            // fetch itself failed - a genuine error, not a "missing" signal.
+            return ['existed' => null, 'content' => null, 'ambiguous' => true, 'error' => sprintf('%s: %s', get_class($e), $e->getMessage())];
         }
     }
 
-    private function isNotFound(Throwable $e): bool
+    /**
+     * Determines whether $relativePath exists by walking it from root via
+     * getDirectory(), only ever concluding "missing" from a *successful*
+     * listing that doesn't contain the next segment - never from a failed
+     * call, since getContent()/getDirectory() both return an indistinguishable
+     * generic error for both "doesn't exist" and a real daemon failure on
+     * this Wings version (confirmed live, see class docblock).
+     *
+     * @return array{existed: ?bool, ambiguous: bool, error: ?string}
+     */
+    private function resolveExistence(DaemonFileRepository $fileRepository, string $relativePath): array
     {
-        if (method_exists($e, 'getStatusCode') && (int) $e->getStatusCode() === 404) {
-            return true;
+        $segments = array_values(array_filter(
+            explode('/', str_replace('\\', '/', $relativePath)),
+            static fn (string $segment) => $segment !== '' && $segment !== '.',
+        ));
+
+        $current = '/';
+
+        foreach ($segments as $index => $segment) {
+            $isLast = $index === count($segments) - 1;
+
+            $dir = $this->listDirectoryCached($fileRepository, $current);
+
+            if ($dir['ambiguous']) {
+                return ['existed' => null, 'ambiguous' => true, 'error' => $dir['error']];
+            }
+
+            $entry = null;
+            foreach ($dir['listing'] as $item) {
+                if (($item['name'] ?? null) === $segment) {
+                    $entry = $item;
+                    break;
+                }
+            }
+
+            if ($entry === null) {
+                return ['existed' => false, 'ambiguous' => false, 'error' => null];
+            }
+
+            if ($isLast) {
+                return ['existed' => true, 'ambiguous' => false, 'error' => null];
+            }
+
+            if (empty($entry['directory'])) {
+                // A non-final segment resolved to a file, not a directory -
+                // nothing can exist underneath it.
+                return ['existed' => false, 'ambiguous' => false, 'error' => null];
+            }
+
+            $current = rtrim($current, '/') . '/' . $segment;
         }
 
-        return str_contains(strtolower($e->getMessage()), 'not found');
+        // Zero segments (empty/root path) - treated as existing, matching
+        // getDirectory('/') always succeeding when the connection is healthy.
+        return ['existed' => true, 'ambiguous' => false, 'error' => null];
+    }
+
+    /**
+     * @return array{listing: ?array, ambiguous: bool, error: ?string}
+     */
+    private function listDirectoryCached(DaemonFileRepository $fileRepository, string $directory): array
+    {
+        $key = $directory === '' ? '/' : $directory;
+
+        if (array_key_exists($key, $this->directoryListingCache)) {
+            return $this->directoryListingCache[$key];
+        }
+
+        try {
+            $listing = $fileRepository->getDirectory($key);
+            $result = ['listing' => $listing, 'ambiguous' => false, 'error' => null];
+        } catch (Throwable $e) {
+            $result = ['listing' => null, 'ambiguous' => true, 'error' => sprintf('%s: %s', get_class($e), $e->getMessage())];
+        }
+
+        $this->directoryListingCache[$key] = $result;
+
+        return $result;
+    }
+
+    /**
+     * Keeps an already-cached parent-directory listing in sync with a write
+     * this job itself just performed, so a later existence check for the
+     * same path within this job (or a sibling check after this one) doesn't
+     * see stale pre-write data. A directory that was never cached (the
+     * common case, since paths are unique per job) is left untouched - it
+     * will simply be listed fresh, with this write already reflected, the
+     * first time something actually needs it.
+     */
+    private function markCachedAsPresent(string $relativePath): void
+    {
+        $dir = $this->normalizeDirname($relativePath);
+
+        if (!isset($this->directoryListingCache[$dir]) || $this->directoryListingCache[$dir]['ambiguous']) {
+            return;
+        }
+
+        $name = basename($relativePath);
+        $listing = $this->directoryListingCache[$dir]['listing'];
+
+        foreach ($listing as &$item) {
+            if (($item['name'] ?? null) === $name) {
+                $item['directory'] = false;
+
+                $this->directoryListingCache[$dir]['listing'] = $listing;
+
+                return;
+            }
+        }
+        unset($item);
+
+        $listing[] = ['name' => $name, 'directory' => false, 'file' => true];
+        $this->directoryListingCache[$dir]['listing'] = $listing;
+    }
+
+    private function markCachedAsAbsent(string $relativePath): void
+    {
+        $dir = $this->normalizeDirname($relativePath);
+
+        if (!isset($this->directoryListingCache[$dir]) || $this->directoryListingCache[$dir]['ambiguous']) {
+            return;
+        }
+
+        $name = basename($relativePath);
+
+        $this->directoryListingCache[$dir]['listing'] = array_values(array_filter(
+            $this->directoryListingCache[$dir]['listing'],
+            static fn (array $item) => ($item['name'] ?? null) !== $name,
+        ));
+    }
+
+    private function normalizeDirname(string $relativePath): string
+    {
+        $dir = dirname($relativePath);
+
+        return $dir === '.' ? '/' : '/' . trim($dir, '/');
     }
 
     /**
