@@ -16,12 +16,19 @@ use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\UndoActio
  */
 class JobUndoExecutor
 {
-    public function undo(DaemonFileRepository $fileRepository, ModpackInstallJob $job): void
+    /**
+     * @return int the number of files that failed to delete/restore - callers
+     *             should fold this into the job's own has_file_errors flag,
+     *             since a failure here would otherwise only ever show up as a
+     *             buried line in the job's free-text log.
+     */
+    public function undo(DaemonFileRepository $fileRepository, ModpackInstallJob $job): int
     {
         // Undo in reverse creation order: if the same path was touched twice
         // by this job (shouldn't normally happen, but isn't guaranteed not
         // to), the most recent record should win.
         $files = $job->files()->orderByDesc('id')->get();
+        $failures = 0;
 
         foreach ($files as $file) {
             $decision = UndoActionResolver::for([
@@ -42,9 +49,12 @@ class JobUndoExecutor
                     $job->appendLog(sprintf('Skipped undoing %s (%s).', $file->relative_path, $decision['reason']));
                 }
             } catch (Throwable $e) {
-                $job->appendLog(sprintf('Failed to undo %s: %s', $file->relative_path, $e->getMessage()));
+                $failures++;
+                $job->appendLog(sprintf('Failed to undo %s: %s: %s', $file->relative_path, get_class($e), $e->getMessage()));
             }
         }
+
+        return $failures;
     }
 
     private function delete(DaemonFileRepository $fileRepository, string $relativePath): void

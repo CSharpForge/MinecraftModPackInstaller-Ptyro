@@ -48,17 +48,24 @@ class UninstallModpackJob implements ShouldQueue
 
             $current = $state->current_job_id;
             $undone = 0;
+            $fileErrors = 0;
 
             while ($current !== null) {
                 /** @var ModpackInstallJobModel $currentJob */
                 $currentJob = ModpackInstallJobModel::query()->findOrFail($current);
                 $job->appendLog(sprintf('Reverting job #%d (%s)...', $currentJob->id, $currentJob->job_type));
-                $undoExecutor->undo($fileRepository, $currentJob);
+                $fileErrors += $undoExecutor->undo($fileRepository, $currentJob);
                 $undone++;
                 $current = $currentJob->previous_job_id;
             }
 
             $job->appendLog(sprintf('Reverted %d job(s). Nothing from this modpack should remain.', $undone));
+
+            if ($fileErrors > 0) {
+                $job->update(['has_file_errors' => true]);
+                $job->appendLog(sprintf('Finished with %d file error(s) - see the log above for which files could not be undone.', $fileErrors));
+            }
+
             $job->update(['status' => ModpackInstallJobModel::STATUS_COMPLETED]);
 
             $state->update(['current_job_id' => null]);

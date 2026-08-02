@@ -57,6 +57,7 @@ class RollbackModpackJob implements ShouldQueue
 
             $current = $state->current_job_id;
             $undone = 0;
+            $fileErrors = 0;
             $reachedTarget = false;
 
             while ($current !== null) {
@@ -68,7 +69,7 @@ class RollbackModpackJob implements ShouldQueue
                 /** @var ModpackInstallJobModel $currentJob */
                 $currentJob = ModpackInstallJobModel::query()->findOrFail($current);
                 $job->appendLog(sprintf('Reverting job #%d (%s)...', $currentJob->id, $currentJob->job_type));
-                $undoExecutor->undo($fileRepository, $currentJob);
+                $fileErrors += $undoExecutor->undo($fileRepository, $currentJob);
                 $undone++;
                 $current = $currentJob->previous_job_id;
             }
@@ -81,6 +82,11 @@ class RollbackModpackJob implements ShouldQueue
             }
 
             $job->appendLog(sprintf('Reverted %d job(s), now matching the state left by job #%d.', $undone, $targetJobId));
+
+            if ($fileErrors > 0) {
+                $job->update(['has_file_errors' => true]);
+                $job->appendLog(sprintf('Finished with %d file error(s) - see the log above for which files could not be undone.', $fileErrors));
+            }
 
             $job->appendLog('Triggering server reinstall so the egg picks up the restored files...');
             try {
