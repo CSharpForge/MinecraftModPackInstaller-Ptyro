@@ -1,0 +1,11 @@
+services:
+  cf-proxy:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      # Bound to localhost only - a reverse proxy on this host (or another
+      # host on the LAN) is expected to terminate TLS on the public
+      # domain/subdomain and forward to this port. Never expose 8090
+      # directly to the internet. See README.md.
+      - "127.0.0.1:8090:8090"
