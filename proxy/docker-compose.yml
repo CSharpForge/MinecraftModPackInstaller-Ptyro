@@ -4,8 +4,12 @@ services:
     restart: unless-stopped
     env_file: .env
     ports:
-      # Bound to localhost only - a reverse proxy on this host (or another
-      # host on the LAN) is expected to terminate TLS on the public
-      # domain/subdomain and forward to this port. Never expose 8090
-      # directly to the internet. See README.md.
-      - "127.0.0.1:8090:8090"
+      # Bound to all interfaces (not just localhost) because the reverse
+      # proxy terminating TLS for the public domain (Nginx Proxy Manager,
+      # in this deployment) runs in its own container and reaches this one
+      # over the host's real LAN interface, not loopback - the same way it
+      # already reaches other LAN hosts. The firewall/router in front of
+      # this box must still never forward 8090 itself to the internet -
+      # only the reverse proxy's own 80/443 are meant to be public. See
+      # README.md.
+      - "8090:8090"
