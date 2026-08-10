@@ -16,19 +16,21 @@ use Pterodactyl\Models\Server;
 class ServerEggInspector
 {
     /**
-     * @return array{eggName: ?string, dockerImage: ?string, startupCommand: ?string}
+     * @return array{eggName: ?string, nestName: ?string, dockerImage: ?string, startupCommand: ?string}
      */
     public function describe(Server $server): array
     {
         try {
             return [
                 'eggName' => $server->egg->name ?? null,
+                'nestName' => $server->nest->name ?? null,
                 'dockerImage' => $server->image ?? null,
                 'startupCommand' => $server->startup ?? null,
             ];
         } catch (Throwable $exception) {
             return [
                 'eggName' => null,
+                'nestName' => null,
                 'dockerImage' => null,
                 'startupCommand' => null,
             ];

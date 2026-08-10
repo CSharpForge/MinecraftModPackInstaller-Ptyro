@@ -182,10 +182,10 @@ class InstallController extends Controller
     public function compatibility(Request $request, Server $server): JsonResponse
     {
         $server = $this->authorizeServer($request, $server);
-        $eggName = (new ServerEggInspector())->describe($server)['eggName'];
+        $eggInfo = (new ServerEggInspector())->describe($server);
 
         return new JsonResponse([
-            'is_minecraft' => IsMinecraftEgg::check($eggName),
+            'is_minecraft' => IsMinecraftEgg::check($eggInfo['eggName'], $eggInfo['nestName']),
         ]);
     }
 
