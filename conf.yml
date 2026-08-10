@@ -3,7 +3,7 @@ info:
   identifier: "mcmodpack"
   description: "One-click CurseForge modpack installer for Pterodactyl"
   flags: ""
-  version: "0.1.0"
+  version: "0.1.1"
   target: "beta-2026-06"
   author: "ptyro"
   icon: ""
