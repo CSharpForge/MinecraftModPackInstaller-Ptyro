@@ -1,6 +1,6 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services;
 
 use Throwable;
 use Illuminate\Support\Facades\Http;
@@ -15,7 +15,7 @@ use Illuminate\Http\Client\ConnectionException;
  */
 class CurseForgeClient
 {
-    private const BASE_URL = 'https://api.curseforge.com/v1';
+    private const DEFAULT_BASE_URL = 'https://api.curseforge.com/v1';
 
     /** Minecraft's CurseForge gameId. */
     public const GAME_ID_MINECRAFT = 432;
@@ -29,8 +29,18 @@ class CurseForgeClient
     /** Transient failures worth a retry: connection errors and 429/5xx. A 4xx (bad key, not found) never is. */
     private const RETRYABLE_STATUSES = [429, 500, 502, 503, 504];
 
-    public function __construct(private ?string $apiKey)
+    private string $baseUrl;
+
+    /**
+     * $apiKey is either a real CurseForge key (talking to CurseForge
+     * directly, the admin "advanced override" path) or a shared
+     * app-identity token (talking to the bundled CurseForge proxy, the
+     * default path) - this class doesn't need to know which, it just sends
+     * whatever it's given as x-api-key to whatever $baseUrl it's given.
+     */
+    public function __construct(private ?string $apiKey, ?string $baseUrl = null)
     {
+        $this->baseUrl = $baseUrl ?: self::DEFAULT_BASE_URL;
     }
 
     public function hasApiKey(): bool
@@ -40,7 +50,7 @@ class CurseForgeClient
 
     private function client(): PendingRequest
     {
-        return Http::baseUrl(self::BASE_URL)
+        return Http::baseUrl($this->baseUrl)
             ->withHeaders(['x-api-key' => $this->apiKey, 'Accept' => 'application/json'])
             ->timeout(20)
             ->retry(3, fn (int $attempt) => $attempt * 250, self::retryPredicate());
@@ -170,10 +180,16 @@ class CurseForgeClient
 
     /**
      * Download a file's raw bytes to a local path (streamed to disk).
+     * CurseForge's CDN (edge.forgecdn.net) requires the same x-api-key
+     * header on direct file downloads as of its mid-2026 CDN auth rollout -
+     * not just on api.curseforge.com's metadata endpoints - so this has to
+     * send it too, whether $url points at the real CDN or the proxy's own
+     * download endpoint.
      */
     public function download(string $url, string $destinationPath): void
     {
         $response = Http::withOptions(['sink' => $destinationPath])
+            ->withHeaders(['x-api-key' => $this->apiKey])
             ->timeout(300)
             ->retry(3, fn (int $attempt) => $attempt * 250, function (Throwable $exception) use ($destinationPath) {
                 if (!self::retryPredicate()($exception)) {

@@ -5,7 +5,7 @@ namespace Tests\Unit;
 use PHPUnit\Framework\TestCase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\CurseForgeClient;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services\CurseForgeClient;
 
 class CurseForgeClientTest extends HttpFacadeTestCase
 {
@@ -51,6 +51,41 @@ class CurseForgeClientTest extends HttpFacadeTestCase
         (new CurseForgeClient('secret-key'))->searchModpacks('x', 0, 500);
 
         Http::assertSent(fn (Request $request) => str_contains($request->url(), 'pageSize=50'));
+    }
+
+    public function test_a_custom_base_url_is_used_instead_of_real_curseforge(): void
+    {
+        Http::fake(['*' => Http::response(['data' => []], 200)]);
+
+        (new CurseForgeClient('proxy-token', 'https://proxy.test/v1'))->searchModpacks('all the mods');
+
+        Http::assertSent(function (Request $request) {
+            return str_starts_with($request->url(), 'https://proxy.test/v1/mods/search?')
+                && $request->header('x-api-key')[0] === 'proxy-token';
+        });
+    }
+
+    public function test_a_null_base_url_falls_back_to_real_curseforge(): void
+    {
+        Http::fake(['*' => Http::response(['data' => []], 200)]);
+
+        (new CurseForgeClient('secret-key', null))->searchModpacks();
+
+        Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://api.curseforge.com/v1/mods/search'));
+    }
+
+    public function test_download_sends_the_api_key_header(): void
+    {
+        $destination = tempnam(sys_get_temp_dir(), 'cfclient-test-');
+        Http::fake(['*' => Http::response('file-bytes', 200)]);
+
+        try {
+            (new CurseForgeClient('secret-key'))->download('https://example.test/f.zip', $destination);
+
+            Http::assertSent(fn (Request $request) => $request->header('x-api-key')[0] === 'secret-key');
+        } finally {
+            @unlink($destination);
+        }
     }
 
     public function test_get_mod_files_hits_the_expected_endpoint(): void

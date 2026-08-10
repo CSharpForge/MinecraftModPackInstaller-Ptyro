@@ -21,7 +21,7 @@
     <div class="col-xs-12 col-md-6">
       <div class="box box-primary">
         <div class="box-header with-border">
-          <h3 class="box-title">CurseForge API key</h3>
+          <h3 class="box-title">CurseForge API key (advanced)</h3>
         </div>
         <div class="box-body">
           <div class="col-xs-12">
@@ -32,12 +32,16 @@
               name="curseforge_api_key"
               id="curseforge_api_key"
               value="{{ $apiKey }}"
-              placeholder="Paste your CurseForge (Eternal/Overwolf) API key"
+              placeholder="Optional - leave blank to use the built-in CurseForge proxy"
               class="form-control"
             />
 
             <p class="text-muted small">
-              Required for modpack search &amp; install. Generate one from the
+              CurseForge modpack search &amp; install work out of the box via this
+              extension's own CurseForge proxy - no key required. Paste your own
+              key here only if you'd rather bypass the proxy and talk to CurseForge
+              directly (e.g. self-hosting, or the proxy being unreachable). Generate
+              one from the
               <a href="https://console.curseforge.com" target="_blank" rel="noopener noreferrer">CurseForge Console</a>.
               This key is never sent to the client dashboard.
             </p>
