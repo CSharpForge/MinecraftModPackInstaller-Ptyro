@@ -57,8 +57,8 @@ class ModpackSourceFactory
      */
     public static function curseForgeClient(BlueprintExtensionLibrary $blueprint): CurseForgeClient
     {
-        $override = $blueprint->dbGet('mcmodpack', 'config:curseforge_api_key');
-        if (filled($override)) {
+        $override = $blueprint->dbGet('mcmodpack', 'config:curseforge_api_key') ?: null;
+        if ($override !== null) {
             return new CurseForgeClient($override);
         }
 
