@@ -14,15 +14,17 @@ class ModpackSourceFactory
      * own docblock). Both are admin-overridable via config: so a rotation
      * or a self-hosted proxy doesn't require a new release.
      *
-     * TODO: replace with the real deployed proxy's public URL + issued
-     * token once proxy/ is built and live at 192.168.0.200 (see CLAUDE.md's
-     * proxy architecture note). Left blank on purpose until then, so a
-     * misconfigured deploy fails loudly (empty base URL/token -> CurseForge
-     * calls 401 against nothing) rather than silently pointing at a
-     * placeholder that looks real.
+     * Live as of 2026-08-10: proxy/ deployed to 192.168.0.200 (Docker,
+     * fronted by Nginx Proxy Manager on the same LAN, same pattern as
+     * visualizedsorting.com → 192.168.0.250) - see CLAUDE.md's proxy
+     * architecture note. Rotate by adding a new token to the proxy's
+     * APP_TOKENS env var alongside this one first, updating this constant
+     * (or config:curseforge_proxy_token for a no-redeploy rotation), then
+     * removing the old token from APP_TOKENS once installs have picked up
+     * the new default.
      */
-    private const DEFAULT_PROXY_BASE_URL = '';
-    private const DEFAULT_PROXY_TOKEN = '';
+    private const DEFAULT_PROXY_BASE_URL = 'https://cf-proxy.visualizedsorting.com/v1';
+    private const DEFAULT_PROXY_TOKEN = 'bdbbca5e8a19a60f80799966c22936c0750ea19aadd40c40709af01fbde12d12';
 
     public static function make(string $source, BlueprintExtensionLibrary $blueprint): ModpackSource
     {
