@@ -123,6 +123,15 @@ Sequence to get from a working dev-panel install to a real `/browse/mcmodpack` l
 4. **Manual step, human-only, never automated — not yet done:** log into the blueprint.zip account and create the `/browse/mcmodpack` listing pointing at the `mcmodpack-releases` repo's latest release asset. `blueprint.zip/app/extensions` requires an authenticated session (confirmed live 2026-08-10 — it redirects to `/auth` when logged out) and `/browse` itself is a discovery directory, not an upload host (consistent with the note above) — there is no API or CLI path to automate creating/editing a listing, and login credentials are never entered, stored, or committed by any tooling in this repo, matching the existing stance on the `pt` password above.
 5. `blueprint -install mcmodpack` remains the documented one-command recovery path on any future fresh panel (see above).
 
+**Ongoing releases (2026-08-10):** whenever a change touches the packaged extension (`admin app components database routers conf.yml` — the same file set the deploy tarball covers), cut a new release too, proactively, the same way the git commit/push and auto-deploy/auto-test policies above are proactive — don't wait to be asked. Sequence:
+
+1. Bump `conf.yml`'s `info.version` (semver patch by default, e.g. `0.1.0` → `0.1.1`, unless the change clearly warrants a minor/major bump).
+2. Redeploy to the dev panel via the normal loop so the built copy matches (tarball → `modpackinstaller-deploy.sh` → `blueprint -build`).
+3. `blueprint -export` on the dev panel → `mcmodpack.blueprint`; retrieve via `scp`.
+4. `gh release create v<version> mcmodpack.blueprint --repo AbdullahAlatyyat/mcmodpack-releases --title "v<version>" --notes "<what changed>"`.
+
+Skip this for changes that don't touch the packaged file set at all — `proxy/`-only changes or CLAUDE.md-only doc updates have nothing new to ship in the `.blueprint` file, since packaging excludes both (per the tarball's own explicit directory list above).
+
 ## Known gotchas (already hit, already fixed — don't re-debug these)
 
 - **`{appcontext}` placeholder is broken in this Blueprint version (`beta-2026-06`).** Its build-time `sed` substitution eats backslashes that look like sed case-conversion escapes (`\B`, `\E`), corrupting the generated namespace (e.g. `Extensions` → `xtensions`). Worked around by hardcoding the real namespace (`Pterodactyl\BlueprintFramework\Extensions\mcmodpack`) directly in source instead of using the `{appcontext}` placeholder. If a future Blueprint upgrade fixes this, the hardcoded namespace still works fine — no need to revert.
