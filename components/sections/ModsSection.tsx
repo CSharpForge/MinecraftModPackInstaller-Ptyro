@@ -10,6 +10,7 @@ import ModpackCard, { Modpack, ModpackSource } from '../elements/ModpackCard';
 import ModpackDetail, { ModpackFile } from '../elements/ModpackDetail';
 import InstalledModsList, { ModSlot } from '../elements/InstalledModsList';
 import ModDependencyConfirm, { ResolvedDependency } from '../elements/ModDependencyConfirm';
+import useMinecraftCheck from '../hooks/useMinecraftCheck';
 import { SOURCES, MOD_SOURCES } from '../util/sources';
 import { warningColor } from '../util/statusColor';
 
@@ -33,6 +34,8 @@ export default () => {
     const { addError, clearFlashes } = useFlash();
 
     const base = `/api/client/extensions/modpackinstaller`;
+
+    const { loading: mcLoading, isMinecraft } = useMinecraftCheck(base, uuid);
 
     const [source, setSource] = useState<ModpackSource>('curseforge');
     const [apiKeyMissing, setApiKeyMissing] = useState(false);
@@ -336,6 +339,16 @@ export default () => {
             })
             .then(() => setUninstallBusy(false));
     };
+
+    if (!mcLoading && !isMinecraft) {
+        return (
+            <ServerContentBlock title={'Mods'} showFlashKey={'mods'}>
+                <p style={{ color: '#9aa1b1', borderLeft: `3px solid ${warningColor}`, paddingLeft: '0.75rem' }}>
+                    Mods are only available for Minecraft servers.
+                </p>
+            </ServerContentBlock>
+        );
+    }
 
     return (
         <ServerContentBlock title={'Mods'} showFlashKey={'mods'}>

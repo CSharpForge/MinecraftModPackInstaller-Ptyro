@@ -12,6 +12,7 @@ import InstallStatus, { InstallJobStatus } from '../elements/InstallStatus';
 import ModExclusionList from '../elements/ModExclusionList';
 import InstallHistory, { HistoryJob } from '../elements/InstallHistory';
 import useJobPoll from '../hooks/useJobPoll';
+import useMinecraftCheck from '../hooks/useMinecraftCheck';
 import { SOURCES, MODPACK_SOURCES } from '../util/sources';
 import { ACTIVE_STATUSES } from '../util/jobStatus';
 import { warningColor } from '../util/statusColor';
@@ -21,6 +22,8 @@ export default () => {
     const { addError, clearFlashes } = useFlash();
 
     const base = `/api/client/extensions/modpackinstaller`;
+
+    const { loading: mcLoading, isMinecraft } = useMinecraftCheck(base, uuid);
 
     const [source, setSource] = useState<ModpackSource>('curseforge');
     const [apiKeyMissing, setApiKeyMissing] = useState(false);
@@ -373,6 +376,16 @@ export default () => {
             })
             .then(() => setUninstallBusy(false));
     };
+
+    if (!mcLoading && !isMinecraft) {
+        return (
+            <ServerContentBlock title={'Modpacks'} showFlashKey={'modpacks'}>
+                <p style={{ color: '#9aa1b1', borderLeft: `3px solid ${warningColor}`, paddingLeft: '0.75rem' }}>
+                    Modpacks are only available for Minecraft servers.
+                </p>
+            </ServerContentBlock>
+        );
+    }
 
     return (
         <ServerContentBlock title={'Modpacks'} showFlashKey={'modpacks'}>

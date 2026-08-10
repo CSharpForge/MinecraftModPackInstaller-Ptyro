@@ -12,6 +12,8 @@ use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\InstallModpa
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\CleanupModpackBackupsJob;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\PreviewModpackJob;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\UninstallModpackJob;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ServerEggInspector;
+use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\IsMinecraftEgg;
 use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\Concerns\ResolvesServer;
 use Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Client\BlueprintClientLibrary as BlueprintExtensionLibrary;
 
@@ -175,6 +177,16 @@ class InstallController extends Controller
         $state = ModpackInstallState::forServer($server);
 
         return new JsonResponse($this->jobPayload($job) + ['installed' => $state->current_job_id !== null]);
+    }
+
+    public function compatibility(Request $request, Server $server): JsonResponse
+    {
+        $server = $this->authorizeServer($request, $server);
+        $eggName = (new ServerEggInspector())->describe($server)['eggName'];
+
+        return new JsonResponse([
+            'is_minecraft' => IsMinecraftEgg::check($eggName),
+        ]);
     }
 
     public function history(Request $request, Server $server): JsonResponse

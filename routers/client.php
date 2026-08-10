@@ -23,6 +23,7 @@ Route::get('/ftb/search', [FtbSearchController::class, 'search']);
 Route::get('/ftb/projects/{idOrSlug}/versions', [FtbSearchController::class, 'versions']);
 Route::get('/ftb/projects/{idOrSlug}', [FtbSearchController::class, 'lookup']);
 
+Route::get('/servers/{server}/compatibility', [InstallController::class, 'compatibility']);
 Route::post('/servers/{server}/install', [InstallController::class, 'store']);
 Route::post('/servers/{server}/install/preview', [InstallController::class, 'preview']);
 Route::post('/servers/{server}/install/uninstall', [InstallController::class, 'uninstall']);
