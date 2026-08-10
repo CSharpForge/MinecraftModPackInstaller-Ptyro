@@ -1,6 +1,6 @@
 info:
-  name: "Modpack Installer"
-  identifier: "modpackinstaller"
+  name: "MC Modpack Installer"
+  identifier: "mcmodpack"
   description: "One-click CurseForge modpack installer for Pterodactyl"
   flags: ""
   version: "0.1.0"

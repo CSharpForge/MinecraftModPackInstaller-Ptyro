@@ -1,6 +1,6 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support;
 
 /**
  * The egg's own name alone is not a reliable "is this Minecraft" signal -

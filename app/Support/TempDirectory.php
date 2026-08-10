@@ -1,6 +1,6 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support;
 
 class TempDirectory
 {

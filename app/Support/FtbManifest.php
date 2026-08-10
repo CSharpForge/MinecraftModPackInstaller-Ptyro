@@ -1,6 +1,6 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support;
 
 /**
  * Parses a decoded FTB/modpacks.ch version payload (the JSON returned by

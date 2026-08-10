@@ -1,9 +1,9 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Console\Commands;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Console\Commands;
 
 use Illuminate\Console\Command;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\CleanupModpackBackupsJob;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Jobs\CleanupModpackBackupsJob;
 
 /**
  * Manual/cron entry point running the same sweep CleanupModpackBackupsJob
@@ -13,14 +13,14 @@ use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\CleanupModpa
  * working in this Blueprint version (unverified as of writing - conf.yml's
  * `console` key was left blank rather than guessed at, since a wrong value
  * risks breaking the whole build). Confirm with `php artisan list | grep
- * modpackinstaller` after a build; if it's missing, either register this
+ * mcmodpack` after a build; if it's missing, either register this
  * command manually (e.g. via a scheduled cron calling `php artisan
- * modpackinstaller:cleanup-backups` directly) or just rely on the
+ * mcmodpack:cleanup-backups` directly) or just rely on the
  * opportunistic per-install sweep, which needs no wiring at all.
  */
 class CleanupModpackBackups extends Command
 {
-    protected $signature = 'modpackinstaller:cleanup-backups {--older-than=30 : Delete backups for jobs older than this many days}';
+    protected $signature = 'mcmodpack:cleanup-backups {--older-than=30 : Delete backups for jobs older than this many days}';
 
     protected $description = 'Delete local modpack install file backups older than the given horizon';
 

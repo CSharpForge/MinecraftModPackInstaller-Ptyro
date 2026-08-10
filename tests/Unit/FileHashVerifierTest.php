@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\FileHashVerifier;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\FileHashVerifier;
 
 class FileHashVerifierTest extends TestCase
 {

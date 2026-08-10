@@ -1,13 +1,13 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Http\Controllers;
 
 use Throwable;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Pterodactyl\Http\Controllers\Controller;
 use Illuminate\Http\Client\RequestException;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ModrinthClient;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services\ModrinthClient;
 use Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Client\BlueprintClientLibrary as BlueprintExtensionLibrary;
 
 /**
@@ -26,12 +26,12 @@ class ModrinthSearchController extends Controller
 
     private function client(): ModrinthClient
     {
-        return new ModrinthClient($this->blueprint->dbGet('modpackinstaller', 'config:modrinth_api_key') ?: null);
+        return new ModrinthClient($this->blueprint->dbGet('mcmodpack', 'config:modrinth_api_key') ?: null);
     }
 
     private function enabled(): bool
     {
-        return $this->blueprint->dbGet('modpackinstaller', 'config:modrinth_enabled', '1') !== '0';
+        return $this->blueprint->dbGet('mcmodpack', 'config:modrinth_enabled', '1') !== '0';
     }
 
     private function guarded(callable $fn): JsonResponse

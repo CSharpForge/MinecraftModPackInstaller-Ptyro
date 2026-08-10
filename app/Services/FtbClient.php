@@ -1,6 +1,6 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services;
 
 use Throwable;
 use Illuminate\Support\Facades\Http;

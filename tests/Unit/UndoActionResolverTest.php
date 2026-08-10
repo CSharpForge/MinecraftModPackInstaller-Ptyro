@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\UndoActionResolver;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\UndoActionResolver;
 
 class UndoActionResolverTest extends TestCase
 {

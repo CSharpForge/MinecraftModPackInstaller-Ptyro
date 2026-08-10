@@ -1,13 +1,13 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Http\Controllers;
 
 use Throwable;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Pterodactyl\Http\Controllers\Controller;
 use Illuminate\Http\Client\RequestException;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\FtbClient;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services\FtbClient;
 use Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Client\BlueprintClientLibrary as BlueprintExtensionLibrary;
 
 /**
@@ -35,7 +35,7 @@ class FtbSearchController extends Controller
 
     private function enabled(): bool
     {
-        return $this->blueprint->dbGet('modpackinstaller', 'config:ftb_enabled', '1') !== '0';
+        return $this->blueprint->dbGet('mcmodpack', 'config:ftb_enabled', '1') !== '0';
     }
 
     private function guarded(callable $fn): JsonResponse

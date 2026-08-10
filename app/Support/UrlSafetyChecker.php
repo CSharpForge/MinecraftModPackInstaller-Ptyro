@@ -1,6 +1,6 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support;
 
 /**
  * SSRF guard for the Direct URL source - the one place this extension fetches

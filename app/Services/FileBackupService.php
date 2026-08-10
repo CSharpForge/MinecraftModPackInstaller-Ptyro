@@ -1,11 +1,11 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services;
 
 use Throwable;
 use Pterodactyl\Repositories\Wings\DaemonFileRepository;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallJob;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallJobFile;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Models\ModpackInstallJob;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Models\ModpackInstallJobFile;
 
 /**
  * Writes or deletes a single file on a server via Wings, but first reads

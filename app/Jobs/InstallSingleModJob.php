@@ -1,6 +1,6 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Jobs;
 
 use Throwable;
 use Illuminate\Bus\Queueable;
@@ -12,13 +12,13 @@ use Pterodactyl\Services\Servers\ReinstallServerService;
 use Pterodactyl\Repositories\Wings\DaemonFileRepository;
 use Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Client\BlueprintClientLibrary as BlueprintExtensionLibrary;
 
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallJob as ModpackInstallJobModel;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallJobFile;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModInstallState;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\FileBackupService;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ModpackSourceFactory;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\FileHashVerifier;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ModFileSetDiffer;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Models\ModpackInstallJob as ModpackInstallJobModel;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Models\ModpackInstallJobFile;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Models\ModInstallState;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services\FileBackupService;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services\ModpackSourceFactory;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\FileHashVerifier;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ModFileSetDiffer;
 
 /**
  * Installs (or updates) exactly one mod jar - no zip/manifest involved, just
@@ -53,9 +53,9 @@ class InstallSingleModJob implements ShouldQueue
 
         $source = ModpackSourceFactory::make($job->source ?: ModpackSourceFactory::default(), $blueprint);
 
-        $backupMaxMb = (int) $blueprint->dbGet('modpackinstaller', 'config:backup_max_file_size_mb', self::DEFAULT_BACKUP_MAX_FILE_SIZE_MB);
+        $backupMaxMb = (int) $blueprint->dbGet('mcmodpack', 'config:backup_max_file_size_mb', self::DEFAULT_BACKUP_MAX_FILE_SIZE_MB);
         $backupService = new FileBackupService(
-            storage_path('app/modpackinstaller/backups'),
+            storage_path('app/mcmodpack/backups'),
             max(1, $backupMaxMb) * 1024 * 1024,
         );
 

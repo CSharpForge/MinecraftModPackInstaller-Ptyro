@@ -1,8 +1,8 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\Contracts;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\Contracts;
 
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ResolvedDependency;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ResolvedDependency;
 
 /**
  * Opt-in capability for a ModpackSource that can tell you what a single mod

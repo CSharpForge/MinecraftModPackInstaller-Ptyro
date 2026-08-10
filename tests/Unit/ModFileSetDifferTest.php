@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ModFileSetDiffer;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ModFileSetDiffer;
 
 class ModFileSetDifferTest extends TestCase
 {

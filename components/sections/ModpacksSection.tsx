@@ -21,7 +21,7 @@ export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const { addError, clearFlashes } = useFlash();
 
-    const base = `/api/client/extensions/modpackinstaller`;
+    const base = `/api/client/extensions/mcmodpack`;
 
     const { loading: mcLoading, isMinecraft } = useMinecraftCheck(base, uuid);
 
@@ -56,7 +56,7 @@ export default () => {
 
     const isJobActive = !!job && ACTIVE_STATUSES.includes(job.status);
 
-    const dismissedJobKey = `modpackinstaller:dismissedJob:${uuid}`;
+    const dismissedJobKey = `mcmodpack:dismissedJob:${uuid}`;
     const [dismissedJobId, setDismissedJobId] = useState<number | null>(() => {
         try {
             const raw = sessionStorage.getItem(dismissedJobKey);

@@ -1,6 +1,6 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services;
 
 use Throwable;
 use Illuminate\Support\Facades\Http;
@@ -29,7 +29,7 @@ class ModrinthClient
     {
         $headers = [
             'Accept' => 'application/json',
-            'User-Agent' => 'modpackinstaller/1.0 (Pterodactyl Blueprint extension)',
+            'User-Agent' => 'mcmodpack/1.0 (Pterodactyl Blueprint extension)',
         ];
 
         if (filled($this->apiKey)) {

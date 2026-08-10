@@ -1,6 +1,6 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Jobs;
 
 use Throwable;
 use Illuminate\Bus\Queueable;
@@ -10,9 +10,9 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Pterodactyl\Repositories\Wings\DaemonFileRepository;
 
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallJob as ModpackInstallJobModel;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModInstallState;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\JobUndoExecutor;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Models\ModpackInstallJob as ModpackInstallJobModel;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Models\ModInstallState;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services\JobUndoExecutor;
 
 /**
  * Reverts one independently-installed mod back to "not installed" by

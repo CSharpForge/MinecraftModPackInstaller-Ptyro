@@ -1,6 +1,6 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Jobs;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Queue\SerializesModels;
@@ -9,7 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 
 /**
- * Deletes local file-content backups (storage/app/modpackinstaller/backups/{job_id}/...)
+ * Deletes local file-content backups (storage/app/mcmodpack/backups/{job_id}/...)
  * older than a fixed horizon. A flat age-based sweep, not a
  * reference-counted/DAG-aware system - deliberately simple, since the
  * alternative (tracking exactly which backups are still a valid
@@ -38,7 +38,7 @@ class CleanupModpackBackupsJob implements ShouldQueue
 
     public function handle(): void
     {
-        $root = storage_path('app/modpackinstaller/backups');
+        $root = storage_path('app/mcmodpack/backups');
 
         if (!is_dir($root)) {
             return;

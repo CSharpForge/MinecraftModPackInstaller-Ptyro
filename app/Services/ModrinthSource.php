@@ -1,13 +1,13 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services;
 
 use Throwable;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\Contracts\DependencyResolvingSource;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\Contracts\ModpackSource;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ModrinthManifest;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ResolvedDependency;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ResolvedManifest;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\Contracts\DependencyResolvingSource;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\Contracts\ModpackSource;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ModrinthManifest;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ResolvedDependency;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ResolvedManifest;
 
 /**
  * Adapts ModrinthClient + ModrinthManifest behind the ModpackSource

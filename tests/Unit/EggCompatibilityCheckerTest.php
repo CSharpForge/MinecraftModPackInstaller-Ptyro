@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\EggCompatibilityChecker;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\EggCompatibilityChecker;
 
 class EggCompatibilityCheckerTest extends TestCase
 {

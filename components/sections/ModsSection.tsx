@@ -33,7 +33,7 @@ export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const { addError, clearFlashes } = useFlash();
 
-    const base = `/api/client/extensions/modpackinstaller`;
+    const base = `/api/client/extensions/mcmodpack`;
 
     const { loading: mcLoading, isMinecraft } = useMinecraftCheck(base, uuid);
 

@@ -1,8 +1,8 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\Contracts;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\Contracts;
 
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ResolvedManifest;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ResolvedManifest;
 
 /**
  * A modpack source (CurseForge, Modrinth, ...): knows how to resolve a

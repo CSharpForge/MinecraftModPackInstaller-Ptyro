@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\MemoryAdvisor;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\MemoryAdvisor;
 
 class MemoryAdvisorTest extends TestCase
 {

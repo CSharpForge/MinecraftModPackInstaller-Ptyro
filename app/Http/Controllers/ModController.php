@@ -1,20 +1,20 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Http\Controllers;
 
 use Pterodactyl\Models\Server;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Pterodactyl\Http\Controllers\Controller;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallJob;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModInstallState;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\InstallSingleModJob;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\UninstallSingleModJob;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\CleanupModpackBackupsJob;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ModpackSourceFactory;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\Contracts\DependencyResolvingSource;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ResolvedDependency;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\Concerns\ResolvesServer;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Models\ModpackInstallJob;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Models\ModInstallState;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Jobs\InstallSingleModJob;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Jobs\UninstallSingleModJob;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Jobs\CleanupModpackBackupsJob;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services\ModpackSourceFactory;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\Contracts\DependencyResolvingSource;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ResolvedDependency;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Http\Controllers\Concerns\ResolvesServer;
 use Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Client\BlueprintClientLibrary as BlueprintExtensionLibrary;
 
 /**
@@ -282,6 +282,6 @@ class ModController extends Controller
      */
     private function directUrlEnabled(): bool
     {
-        return $this->blueprint->dbGet('modpackinstaller', 'config:direct_url_enabled', '0') !== '0';
+        return $this->blueprint->dbGet('mcmodpack', 'config:direct_url_enabled', '0') !== '0';
     }
 }

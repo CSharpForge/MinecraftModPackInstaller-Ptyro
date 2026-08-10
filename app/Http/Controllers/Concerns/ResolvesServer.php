@@ -1,6 +1,6 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\Concerns;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Http\Controllers\Concerns;
 
 use Pterodactyl\Models\Server;
 use Illuminate\Http\Request;

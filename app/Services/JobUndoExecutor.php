@@ -1,11 +1,11 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services;
 
 use Throwable;
 use Pterodactyl\Repositories\Wings\DaemonFileRepository;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallJob;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\UndoActionResolver;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Models\ModpackInstallJob;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\UndoActionResolver;
 
 /**
  * Reverts one job's recorded file changes (delete what it created, restore

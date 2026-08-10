@@ -1,6 +1,6 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Jobs;
 
 use ZipArchive;
 use Throwable;
@@ -11,13 +11,13 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Client\BlueprintClientLibrary as BlueprintExtensionLibrary;
 
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallJob as ModpackInstallJobModel;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ModpackSourceFactory;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ServerEggInspector;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\EggCompatibilityChecker;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\MemoryAdvisor;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ResolvedModEntry;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\TempDirectory;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Models\ModpackInstallJob as ModpackInstallJobModel;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services\ModpackSourceFactory;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services\ServerEggInspector;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\EggCompatibilityChecker;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\MemoryAdvisor;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ResolvedModEntry;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\TempDirectory;
 
 /**
  * Downloads a modpack zip just to read its manifest and resolve the real
@@ -49,7 +49,7 @@ class PreviewModpackJob implements ShouldQueue
         $job = ModpackInstallJobModel::query()->findOrFail($this->jobId);
         $server = $job->server;
         $source = ModpackSourceFactory::make($job->source ?: ModpackSourceFactory::default(), $blueprint);
-        $workdir = storage_path('app/modpackinstaller/preview-' . $job->id);
+        $workdir = storage_path('app/mcmodpack/preview-' . $job->id);
         $zipPath = $workdir . '/modpack.zip';
         $extractDir = $workdir . '/extracted';
 

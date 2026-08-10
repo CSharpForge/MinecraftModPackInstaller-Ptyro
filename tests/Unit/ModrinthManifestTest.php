@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ModrinthManifest;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ModrinthManifest;
 
 class ModrinthManifestTest extends TestCase
 {

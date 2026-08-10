@@ -1,6 +1,6 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Jobs;
 
 use ZipArchive;
 use Throwable;
@@ -13,19 +13,19 @@ use Pterodactyl\Services\Servers\ReinstallServerService;
 use Pterodactyl\Repositories\Wings\DaemonFileRepository;
 use Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Client\BlueprintClientLibrary as BlueprintExtensionLibrary;
 
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallJob as ModpackInstallJobModel;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallJobFile;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallState;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\FileBackupService;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ModpackSourceFactory;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ServerEggInspector;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\Contracts\ModpackSource;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\EggCompatibilityChecker;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\FileHashVerifier;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\MemoryAdvisor;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ModFileSetDiffer;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ResolvedModEntry;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\TempDirectory;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Models\ModpackInstallJob as ModpackInstallJobModel;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Models\ModpackInstallJobFile;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Models\ModpackInstallState;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services\FileBackupService;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services\ModpackSourceFactory;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services\ServerEggInspector;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\Contracts\ModpackSource;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\EggCompatibilityChecker;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\FileHashVerifier;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\MemoryAdvisor;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ModFileSetDiffer;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ResolvedModEntry;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\TempDirectory;
 
 class InstallModpackJob implements ShouldQueue
 {
@@ -50,11 +50,11 @@ class InstallModpackJob implements ShouldQueue
         $server = $job->server;
 
         $source = ModpackSourceFactory::make($job->source ?: ModpackSourceFactory::default(), $blueprint);
-        $workdir = storage_path('app/modpackinstaller/job-' . $job->id);
+        $workdir = storage_path('app/mcmodpack/job-' . $job->id);
 
-        $backupMaxMb = (int) $blueprint->dbGet('modpackinstaller', 'config:backup_max_file_size_mb', self::DEFAULT_BACKUP_MAX_FILE_SIZE_MB);
+        $backupMaxMb = (int) $blueprint->dbGet('mcmodpack', 'config:backup_max_file_size_mb', self::DEFAULT_BACKUP_MAX_FILE_SIZE_MB);
         $backupService = new FileBackupService(
-            storage_path('app/modpackinstaller/backups'),
+            storage_path('app/mcmodpack/backups'),
             max(1, $backupMaxMb) * 1024 * 1024,
         );
 

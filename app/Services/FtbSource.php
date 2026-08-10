@@ -1,12 +1,12 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services;
 
 use ZipArchive;
 use Illuminate\Support\Facades\Http;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\Contracts\ModpackSource;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\FtbManifest;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ResolvedManifest;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\Contracts\ModpackSource;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\FtbManifest;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ResolvedManifest;
 
 /**
  * Adapts FtbClient + FtbManifest behind the ModpackSource contract.

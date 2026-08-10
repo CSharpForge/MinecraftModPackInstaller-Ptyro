@@ -1,6 +1,6 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Models;
 
 use Illuminate\Database\Eloquent\Model;
 

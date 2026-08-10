@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\UrlSafetyChecker;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\UrlSafetyChecker;
 
 /**
  * Sticks to IP-literal URLs so this stays a true, network-independent unit

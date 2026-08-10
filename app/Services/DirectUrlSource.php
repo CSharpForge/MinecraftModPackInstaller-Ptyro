@@ -1,15 +1,15 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services;
 
 use Throwable;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\ConnectionException;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\Contracts\ModpackSource;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ModrinthManifest;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ResolvedManifest;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\UrlSafetyChecker;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\Contracts\ModpackSource;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ModrinthManifest;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ResolvedManifest;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\UrlSafetyChecker;
 
 /**
  * A source whose "project reference" is simply a URL the user pasted, rather

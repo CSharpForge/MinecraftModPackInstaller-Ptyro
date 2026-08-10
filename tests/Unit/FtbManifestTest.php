@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\FtbManifest;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\FtbManifest;
 
 class FtbManifestTest extends TestCase
 {

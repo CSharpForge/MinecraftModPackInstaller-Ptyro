@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\IsMinecraftEgg;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\IsMinecraftEgg;
 
 class IsMinecraftEggTest extends TestCase
 {

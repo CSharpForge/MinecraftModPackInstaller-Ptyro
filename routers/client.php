@@ -1,11 +1,11 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\SearchController;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\ModrinthSearchController;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\FtbSearchController;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\InstallController;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\ModController;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Http\Controllers\SearchController;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Http\Controllers\ModrinthSearchController;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Http\Controllers\FtbSearchController;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Http\Controllers\InstallController;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Http\Controllers\ModController;
 
 Route::get('/search', [SearchController::class, 'search']);
 Route::get('/search/mods', [SearchController::class, 'searchMods']);

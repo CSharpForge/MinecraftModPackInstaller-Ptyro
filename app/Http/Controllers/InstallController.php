@@ -1,20 +1,20 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Http\Controllers;
 
 use Pterodactyl\Models\Server;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Pterodactyl\Http\Controllers\Controller;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallJob;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Models\ModpackInstallState;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\InstallModpackJob;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\CleanupModpackBackupsJob;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\PreviewModpackJob;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Jobs\UninstallModpackJob;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services\ServerEggInspector;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\IsMinecraftEgg;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Http\Controllers\Concerns\ResolvesServer;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Models\ModpackInstallJob;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Models\ModpackInstallState;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Jobs\InstallModpackJob;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Jobs\CleanupModpackBackupsJob;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Jobs\PreviewModpackJob;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Jobs\UninstallModpackJob;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services\ServerEggInspector;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\IsMinecraftEgg;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Http\Controllers\Concerns\ResolvesServer;
 use Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Client\BlueprintClientLibrary as BlueprintExtensionLibrary;
 
 class InstallController extends Controller
@@ -260,7 +260,7 @@ class InstallController extends Controller
      */
     private function directUrlEnabled(): bool
     {
-        return $this->blueprint->dbGet('modpackinstaller', 'config:direct_url_enabled', '0') !== '0';
+        return $this->blueprint->dbGet('mcmodpack', 'config:direct_url_enabled', '0') !== '0';
     }
 
     private function hasActiveOperation(Server $server): bool

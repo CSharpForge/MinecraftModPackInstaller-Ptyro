@@ -1,14 +1,14 @@
 <?php
 
-namespace Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Services;
+namespace Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services;
 
 use Throwable;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\Contracts\DependencyResolvingSource;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\Contracts\ModpackSource;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ModpackManifest;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ResolvedDependency;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ResolvedManifest;
-use Pterodactyl\BlueprintFramework\Extensions\modpackinstaller\Support\ResolvedModEntry;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\Contracts\DependencyResolvingSource;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\Contracts\ModpackSource;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ModpackManifest;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ResolvedDependency;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ResolvedManifest;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Support\ResolvedModEntry;
 
 /**
  * Adapts the existing CurseForgeClient + ModpackManifest pair behind the
