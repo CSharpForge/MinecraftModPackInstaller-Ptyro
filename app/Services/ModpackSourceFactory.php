@@ -49,8 +49,13 @@ class ModpackSourceFactory
      * proxy, and non-breaking for anyone who already configured one before
      * the proxy existed. Everyone else transparently gets the proxy path,
      * with no setup required.
+     *
+     * Public because SearchController needs the same resolution for its
+     * own direct CurseForgeClient usage (search/lookup/files/changelog) -
+     * it doesn't go through make()/ModpackSource at all, but must still
+     * respect the proxy-or-override choice made here, not reimplement it.
      */
-    private static function curseForgeClient(BlueprintExtensionLibrary $blueprint): CurseForgeClient
+    public static function curseForgeClient(BlueprintExtensionLibrary $blueprint): CurseForgeClient
     {
         $override = $blueprint->dbGet('mcmodpack', 'config:curseforge_api_key');
         if (filled($override)) {

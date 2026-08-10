@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Pterodactyl\Http\Controllers\Controller;
 use Illuminate\Http\Client\RequestException;
 use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services\CurseForgeClient;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Services\ModpackSourceFactory;
 use Pterodactyl\BlueprintFramework\Libraries\ExtensionLibrary\Client\BlueprintClientLibrary as BlueprintExtensionLibrary;
 
 class SearchController extends Controller
@@ -16,9 +17,15 @@ class SearchController extends Controller
     {
     }
 
+    /**
+     * Shares ModpackSourceFactory's proxy-or-override resolution rather
+     * than constructing its own key/client - this controller doesn't go
+     * through ModpackSourceFactory::make()/ModpackSource for anything else,
+     * but CurseForge access still has to respect the same choice.
+     */
     private function client(): CurseForgeClient
     {
-        return new CurseForgeClient($this->blueprint->dbGet('mcmodpack', 'config:curseforge_api_key'));
+        return ModpackSourceFactory::curseForgeClient($this->blueprint);
     }
 
     /**
