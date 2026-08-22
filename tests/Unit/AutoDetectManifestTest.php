@@ -51,17 +51,20 @@ class AutoDetectManifestTest extends HttpFacadeTestCase
 
     public function test_it_delegates_a_manifest_json_to_curseforge_source(): void
     {
-        Http::fake(['*' => Http::response(['data' => []], 200)]);
+        Http::fake(['*' => Http::response(['data' => [
+            ['id' => 111, 'fileName' => 'examplemod.jar', 'displayName' => 'Example Mod', 'downloadUrl' => 'https://cdn.test/examplemod.jar'],
+        ]], 200)]);
 
         file_put_contents($this->extractDir . '/manifest.json', json_encode([
             'minecraft' => ['version' => '1.20.1', 'modLoaders' => [['id' => 'forge-47.2.0', 'primary' => true]]],
-            'files' => [],
+            'files' => [['projectID' => 222, 'fileID' => 111]],
             'overrides' => 'overrides',
         ]));
 
         $manifest = AutoDetectManifest::parse($this->extractDir, new CurseForgeSource(new CurseForgeClient('secret')));
 
         $this->assertSame('1.20.1', $manifest->minecraftVersion);
+        $this->assertSame('examplemod.jar', $manifest->mods[0]->fileName);
         Http::assertSent(fn ($request) => str_contains($request->url(), '/mods/files'));
     }
 
