@@ -45,6 +45,10 @@ class InstallController extends Controller
             return new JsonResponse(['error' => 'direct_url_disabled'], 409);
         }
 
+        if ($source === ModpackInstallJob::SOURCE_UPLOAD && !$this->uploadEnabled()) {
+            return new JsonResponse(['error' => 'upload_disabled'], 409);
+        }
+
         if ($this->hasActiveOperation($server)) {
             return new JsonResponse(['error' => 'install_in_progress'], 409);
         }
@@ -92,6 +96,10 @@ class InstallController extends Controller
 
         if ($source === ModpackInstallJob::SOURCE_DIRECT_URL && !$this->directUrlEnabled()) {
             return new JsonResponse(['error' => 'direct_url_disabled'], 409);
+        }
+
+        if ($source === ModpackInstallJob::SOURCE_UPLOAD && !$this->uploadEnabled()) {
+            return new JsonResponse(['error' => 'upload_disabled'], 409);
         }
 
         $job = ModpackInstallJob::query()->create([
@@ -261,6 +269,12 @@ class InstallController extends Controller
     private function directUrlEnabled(): bool
     {
         return $this->blueprint->dbGet('mcmodpack', 'config:direct_url_enabled', '0') !== '0';
+    }
+
+    /** No SSRF surface (unlike Direct URL), so this defaults on - see UploadController. */
+    private function uploadEnabled(): bool
+    {
+        return $this->blueprint->dbGet('mcmodpack', 'config:upload_enabled', '1') !== '0';
     }
 
     private function hasActiveOperation(Server $server): bool

@@ -11,6 +11,7 @@ import ModpackDetail, { ModpackFile } from '../elements/ModpackDetail';
 import InstallStatus, { InstallJobStatus } from '../elements/InstallStatus';
 import ModExclusionList from '../elements/ModExclusionList';
 import InstallHistory, { HistoryJob } from '../elements/InstallHistory';
+import UploadDropzone from '../elements/UploadDropzone';
 import useJobPoll from '../hooks/useJobPoll';
 import useMinecraftCheck from '../hooks/useMinecraftCheck';
 import { SOURCES, MODPACK_SOURCES } from '../util/sources';
@@ -308,6 +309,33 @@ export default () => {
             .then(() => setPreviewSubmitting(false));
     };
 
+    // Upload has no search/lookup/version-list step either, same as Direct
+    // URL - the file itself was already picked, so a successful upload goes
+    // straight to the same preview hand-off. source_project_id becomes the
+    // opaque upload id UploadController handed back; source_file_id doubles
+    // as the original filename (see UploadSource's docblock) since there's
+    // no platform file id for an uploaded file.
+    const startUploadPreview = (uploadId: string, fileName: string) => {
+        clearFlashes('modpacks');
+        const pack: Modpack = { id: uploadId, source: 'upload', name: fileName, summary: '', downloadCount: 0 };
+        const file: ModpackFile = { id: fileName, fileName, displayName: fileName, gameVersions: [], releaseType: 1 };
+
+        setPreviewTarget({ pack, file });
+
+        http.post(`${base}/servers/${uuid}/install/preview`, {
+            source: 'upload',
+            mod_id: uploadId,
+            file_id: fileName,
+            modpack_name: fileName,
+            file_name: null,
+        })
+            .then(({ data }) => setPreviewUrl(`${base}/servers/${uuid}/install/${data.id}`))
+            .catch((error) => {
+                addError({ key: 'modpacks', message: httpErrorToHuman(error) });
+                setPreviewTarget(null);
+            });
+    };
+
     const cancelPreview = () => {
         setPreviewTarget(null);
         setPreviewUrl(null);
@@ -499,6 +527,17 @@ export default () => {
                             {previewSubmitting ? 'Starting preview...' : 'Preview install'}
                         </button>
                     </form>
+                ) : SOURCES[source].kind === 'upload' ? (
+                    <UploadDropzone
+                        base={base}
+                        uuid={uuid}
+                        accept=".zip,.mrpack"
+                        label="a modpack zip or .mrpack file"
+                        disabled={previewSubmitting}
+                        onUploaded={startUploadPreview}
+                        onError={(message) => addError({ key: 'modpacks', message })}
+                        onDisabled={() => setSourceUnavailable(true)}
+                    />
                 ) : (
                     <>
                         <form onSubmit={search} style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>

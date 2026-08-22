@@ -25,6 +25,8 @@ class mcmodpackExtensionController extends Controller
         $modrinthEnabled = $this->blueprint->dbGet('mcmodpack', 'config:modrinth_enabled', '1') !== '0';
         $ftbEnabled = $this->blueprint->dbGet('mcmodpack', 'config:ftb_enabled', '1') !== '0';
         $directUrlEnabled = $this->blueprint->dbGet('mcmodpack', 'config:direct_url_enabled', '0') !== '0';
+        $uploadEnabled = $this->blueprint->dbGet('mcmodpack', 'config:upload_enabled', '1') !== '0';
+        $uploadMaxFileSizeMb = $this->blueprint->dbGet('mcmodpack', 'config:upload_max_file_size_mb', '512');
 
         $jobs = ModpackInstallJob::query()
             ->with('server:id,uuidShort,name')
@@ -37,6 +39,8 @@ class mcmodpackExtensionController extends Controller
             'modrinthEnabled' => $modrinthEnabled,
             'ftbEnabled' => $ftbEnabled,
             'directUrlEnabled' => $directUrlEnabled,
+            'uploadEnabled' => $uploadEnabled,
+            'uploadMaxFileSizeMb' => $uploadMaxFileSizeMb,
             'jobs' => $jobs,
             'root' => '/admin/extensions/mcmodpack',
             'blueprint' => $this->blueprint,
@@ -53,6 +57,8 @@ class mcmodpackExtensionController extends Controller
         $this->blueprint->dbSet('mcmodpack', 'config:modrinth_enabled', $request->boolean('modrinth_enabled') ? '1' : '0');
         $this->blueprint->dbSet('mcmodpack', 'config:ftb_enabled', $request->boolean('ftb_enabled') ? '1' : '0');
         $this->blueprint->dbSet('mcmodpack', 'config:direct_url_enabled', $request->boolean('direct_url_enabled') ? '1' : '0');
+        $this->blueprint->dbSet('mcmodpack', 'config:upload_enabled', $request->boolean('upload_enabled') ? '1' : '0');
+        $this->blueprint->dbSet('mcmodpack', 'config:upload_max_file_size_mb', (string) $request->input('upload_max_file_size_mb', 512));
 
         return redirect()->route('admin.extensions.mcmodpack.index');
     }
@@ -67,6 +73,8 @@ class mcmodpackSettingsFormRequest extends AdminFormRequest
             'modrinth_enabled' => 'nullable|boolean',
             'ftb_enabled' => 'nullable|boolean',
             'direct_url_enabled' => 'nullable|boolean',
+            'upload_enabled' => 'nullable|boolean',
+            'upload_max_file_size_mb' => 'nullable|integer|min:1|max:4096',
         ];
     }
 
@@ -77,6 +85,8 @@ class mcmodpackSettingsFormRequest extends AdminFormRequest
             'modrinth_enabled' => 'Modrinth enabled',
             'ftb_enabled' => 'FTB enabled',
             'direct_url_enabled' => 'Direct URL enabled',
+            'upload_enabled' => 'File upload enabled',
+            'upload_max_file_size_mb' => 'Max upload size (MB)',
         ];
     }
 }

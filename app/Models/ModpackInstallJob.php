@@ -49,6 +49,7 @@ class ModpackInstallJob extends Model
     public const SOURCE_MODRINTH = 'modrinth';
     public const SOURCE_FTB = 'ftb';
     public const SOURCE_DIRECT_URL = 'direct_url';
+    public const SOURCE_UPLOAD = 'upload';
 
     /** Every source value valid in the `source` column - used by controller validation's `in:` rule. */
     public const SOURCES = [
@@ -56,6 +57,7 @@ class ModpackInstallJob extends Model
         self::SOURCE_MODRINTH,
         self::SOURCE_FTB,
         self::SOURCE_DIRECT_URL,
+        self::SOURCE_UPLOAD,
     ];
 
     /**

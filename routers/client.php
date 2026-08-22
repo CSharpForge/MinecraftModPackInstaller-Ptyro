@@ -6,6 +6,7 @@ use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Http\Controllers\Modrint
 use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Http\Controllers\FtbSearchController;
 use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Http\Controllers\InstallController;
 use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Http\Controllers\ModController;
+use Pterodactyl\BlueprintFramework\Extensions\mcmodpack\Http\Controllers\UploadController;
 
 Route::get('/search', [SearchController::class, 'search']);
 Route::get('/search/mods', [SearchController::class, 'searchMods']);
@@ -22,6 +23,8 @@ Route::get('/modrinth/projects/{idOrSlug}', [ModrinthSearchController::class, 'l
 Route::get('/ftb/search', [FtbSearchController::class, 'search']);
 Route::get('/ftb/projects/{idOrSlug}/versions', [FtbSearchController::class, 'versions']);
 Route::get('/ftb/projects/{idOrSlug}', [FtbSearchController::class, 'lookup']);
+
+Route::post('/servers/{server}/uploads', [UploadController::class, 'store']);
 
 Route::get('/servers/{server}/compatibility', [InstallController::class, 'compatibility']);
 Route::post('/servers/{server}/install', [InstallController::class, 'store']);

@@ -1,4 +1,4 @@
-export type ModpackSource = 'curseforge' | 'modrinth' | 'ftb' | 'direct_url';
+export type ModpackSource = 'curseforge' | 'modrinth' | 'ftb' | 'direct_url' | 'upload';
 
 /**
  * Per-source config replacing what used to be independently-duplicated
@@ -10,8 +10,12 @@ export type ModpackSource = 'curseforge' | 'modrinth' | 'ftb' | 'direct_url';
  */
 export interface SourceConfig {
     label: string;
-    /** 'search' sources show the existing search/lookup UI; 'url' sources show a single "paste a URL" form instead. */
-    kind: 'search' | 'url';
+    /**
+     * 'search' sources show the existing search/lookup UI; 'url' sources show
+     * a single "paste a URL" form instead; 'upload' sources show a
+     * drag-and-drop/file-picker zone instead of either.
+     */
+    kind: 'search' | 'url' | 'upload';
     /** Whether this source is offered on the Mods (individual mod) tab, not just the full-Modpacks tab. */
     supportsMods: boolean;
     /** The `error` value a disabled-source 409 response carries, if this source has an admin enable/disable toggle. */
@@ -76,6 +80,12 @@ export const SOURCES: Record<ModpackSource, SourceConfig> = {
         supportsMods: true,
         disabledReasonKey: 'direct_url_disabled',
         urlPlaceholder: 'Paste a direct URL to a modpack .zip or .mrpack file',
+    },
+    upload: {
+        label: 'Upload',
+        kind: 'upload',
+        supportsMods: true,
+        disabledReasonKey: 'upload_disabled',
     },
 };
 

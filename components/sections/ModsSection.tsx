@@ -10,6 +10,7 @@ import ModpackCard, { Modpack, ModpackSource } from '../elements/ModpackCard';
 import ModpackDetail, { ModpackFile } from '../elements/ModpackDetail';
 import InstalledModsList, { ModSlot } from '../elements/InstalledModsList';
 import ModDependencyConfirm, { ResolvedDependency } from '../elements/ModDependencyConfirm';
+import UploadDropzone from '../elements/UploadDropzone';
 import useMinecraftCheck from '../hooks/useMinecraftCheck';
 import { SOURCES, MOD_SOURCES } from '../util/sources';
 import { warningColor } from '../util/statusColor';
@@ -310,6 +311,35 @@ export default () => {
             .then(() => setInstalling(false));
     };
 
+    // Upload has no search/lookup/version-list step either, same as Direct
+    // URL above - a successfully-uploaded jar installs straight away, same
+    // as installFile() but without a ModpackFile. See UploadSource's
+    // docblock for why file_id doubles as the uploaded file's original name.
+    const installUpload = (uploadId: string, fileName: string) => {
+        clearFlashes('mods');
+        setInstalling(true);
+
+        http.post(`${base}/servers/${uuid}/mods`, {
+            source: 'upload',
+            mod_id: uploadId,
+            file_id: fileName,
+            mod_name: fileName,
+            file_name: null,
+        })
+            .then(({ data }) => {
+                loadSlots();
+                pollUntilDone(data.id).then(loadSlots);
+            })
+            .catch((error) => {
+                if (error?.response?.status === 409) {
+                    addError({ key: 'mods', message: 'An operation is already in progress for this server.' });
+                } else {
+                    addError({ key: 'mods', message: httpErrorToHuman(error) });
+                }
+            })
+            .then(() => setInstalling(false));
+    };
+
     const uninstallMod = (slot: ModSlot) => {
         clearFlashes('mods');
         if (!window.confirm('Uninstall this mod? Files it added will be removed and anything it overwrote will be restored.')) {
@@ -440,6 +470,17 @@ export default () => {
                             {installing ? 'Installing...' : 'Install'}
                         </button>
                     </form>
+                ) : SOURCES[source].kind === 'upload' ? (
+                    <UploadDropzone
+                        base={base}
+                        uuid={uuid}
+                        accept=".jar"
+                        label="a mod jar"
+                        disabled={installing}
+                        onUploaded={installUpload}
+                        onError={(message) => addError({ key: 'mods', message })}
+                        onDisabled={() => setSourceUnavailable(true)}
+                    />
                 ) : (
                     <>
                         <form onSubmit={search} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>

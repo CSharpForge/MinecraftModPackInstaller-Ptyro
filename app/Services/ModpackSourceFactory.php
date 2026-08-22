@@ -32,6 +32,7 @@ class ModpackSourceFactory
             ModpackInstallJob::SOURCE_MODRINTH => new ModrinthSource(new ModrinthClient($blueprint->dbGet('mcmodpack', 'config:modrinth_api_key') ?: null)),
             ModpackInstallJob::SOURCE_FTB => new FtbSource(new FtbClient()),
             ModpackInstallJob::SOURCE_DIRECT_URL => new DirectUrlSource(new CurseForgeSource(self::curseForgeClient($blueprint))),
+            ModpackInstallJob::SOURCE_UPLOAD => new UploadSource(new CurseForgeSource(self::curseForgeClient($blueprint))),
             ModpackInstallJob::SOURCE_CURSEFORGE => new CurseForgeSource(self::curseForgeClient($blueprint)),
             default => new CurseForgeSource(self::curseForgeClient($blueprint)),
         };
