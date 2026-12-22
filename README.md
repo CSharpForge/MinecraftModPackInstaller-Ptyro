@@ -2,7 +2,7 @@
 
 A one-click Minecraft modpack installer for [Pterodactyl](https://pterodactyl.io), built as a [Blueprint](https://blueprint.zip) extension (identifier `mcmodpack`).
 
-Packaged builds are published in [mcmodpack-releases](https://github.com/CSharpForge/mcmodpack-releases). This repository is the extension's source.
+Packaged builds are published on this repository's [Releases](https://github.com/CSharpForge/MinecraftModPackInstaller-Ptyro/releases) page. To install one, download `mcmodpack.blueprint` from the [latest release](https://github.com/CSharpForge/MinecraftModPackInstaller-Ptyro/releases/latest) into your Pterodactyl root and run `blueprint -install mcmodpack`.
 
 ## Features
 
